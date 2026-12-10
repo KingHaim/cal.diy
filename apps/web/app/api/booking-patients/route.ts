@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     take: 100,
     select: {
       responses: true,
-      attendees: { orderBy: { id: "asc" }, take: 1, select: { name: true, email: true } },
+      attendees: { orderBy: { id: "asc" }, take: 1, select: { name: true, email: true, phoneNumber: true } },
     },
   });
   return NextResponse.json(recentPatients(bookings, input.data.query), { headers: noStore });
