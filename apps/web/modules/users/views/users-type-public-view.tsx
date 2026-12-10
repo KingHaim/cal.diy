@@ -24,7 +24,7 @@ export const getMultipleDurationValue = (
   return defaultValue;
 };
 
-function Type({ slug, user, isEmbed, booking, isBrandingHidden, eventData, orgBannerUrl }: PageProps) {
+function Type({ slug, user, isEmbed, booking, isBrandingHidden, eventData, orgBannerUrl, canBookForPatient }: PageProps) {
   const searchParams = useSearchParams();
 
   return (
@@ -34,6 +34,7 @@ function Type({ slug, user, isEmbed, booking, isBrandingHidden, eventData, orgBa
           username={user}
           eventSlug={slug}
           bookingData={booking}
+          canBookForPatient={canBookForPatient && !isEmbed}
           hideBranding={isBrandingHidden}
           eventData={eventData}
           entity={{ ...eventData.entity, eventTypeId: eventData?.id }}
