@@ -1,4 +1,15 @@
-export type PastPatient = { name: string; email: string; address: string };
+export type PastPatient = { name: string; email: string; address: string; phoneNumber: string };
+
+type HistoricalAttendee = { name: string; email: string; phoneNumber?: string | null };
+
+function patientPhone(attendee: HistoricalAttendee, responses: unknown): string {
+  const contactResponse =
+    responses && typeof responses === "object" && "attendeePhoneNumber" in responses
+      ? responses.attendeePhoneNumber
+      : null;
+  // Do not repurpose other fields, such as numbers for reminders or AI calls.
+  return attendee.phoneNumber?.trim() || (typeof contactResponse === "string" ? contactResponse.trim() : "");
+}
 
 export const patientAppointmentSlugs = [
   "physiotherapy-session",
@@ -23,7 +34,7 @@ export function patientAddress(responses: unknown): string {
 }
 
 export function recentPatients(
-  bookings: ReadonlyArray<{ attendees: ReadonlyArray<{ name: string; email: string }>; responses: unknown }>,
+  bookings: ReadonlyArray<{ attendees: ReadonlyArray<HistoricalAttendee>; responses: unknown }>,
   term: string
 ): PastPatient[] {
   const patients = new Map<string, PastPatient>();
@@ -38,8 +49,13 @@ export function recentPatients(
     const key = JSON.stringify([email.toLowerCase(), name.toLowerCase()]);
     const address = patientAddress(booking.responses);
     const previous = patients.get(key);
-    if (!previous) patients.set(key, { name, email, address });
-    else if (!previous.address && address) previous.address = address;
+    const phoneNumber = patientPhone(attendee, booking.responses);
+    if (!previous) {
+      patients.set(key, { name, email, address, phoneNumber });
+    } else {
+      if (!previous.address && address) previous.address = address;
+      if (!previous.phoneNumber && phoneNumber) previous.phoneNumber = phoneNumber;
+    }
   }
   return Array.from(patients.values()).slice(0, 12);
 }
