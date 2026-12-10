@@ -10,7 +10,7 @@ import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { markdownToSafeHTML } from "@calcom/lib/markdownToSafeHTML";
 import type { RouterOutputs } from "@calcom/trpc/react";
 import { FormBuilderField } from "@calcom/web/modules/form-builder/components/FormBuilderField";
-import { useContext, useMemo, useRef } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
 import { PastPatientPicker, PatientBookingContext } from "./PastPatientPicker";
@@ -44,6 +44,7 @@ export const BookingFields = ({
   const { t, i18n } = useLocale();
   const { watch, setValue, formState } = useFormContext();
   const allowPatientPicker = useContext(PatientBookingContext);
+  const [patientPhoneSelection, setPatientPhoneSelection] = useState(0);
   const locationResponse = watch("responses.location");
   const currentView = rescheduleUid ? "reschedule" : "";
   // Identify all phone fields (except location field)
@@ -136,6 +137,21 @@ export const BookingFields = ({
               shouldDirty: true,
             });
             setValue("responses.email", patient.email, { shouldDirty: true });
+            const phoneField = fields.find(
+              (field) =>
+                field.name === SystemField.Enum.attendeePhoneNumber &&
+                field.type === "phone" &&
+                !field.hidden &&
+                field.editable !== "user-readonly" &&
+                (!field.views || field.views.some((view) => view.id === currentView))
+            );
+            if (phoneField) {
+              // Clear the previous selection's number when this patient has no saved number.
+              setValue(`responses.${phoneField.name}`, patient.phoneNumber || "", { shouldDirty: true });
+              // Reinitialize the phone widget from the form value when switching patients.
+              // It maintains its own country and formatted text alongside the form value.
+              setPatientPhoneSelection((selection) => selection + 1);
+            }
             if (
               locations.some((location) => location.type === DefaultEventLocationTypeEnum.AttendeeInPerson)
             ) {
@@ -265,7 +281,7 @@ export const BookingFields = ({
             className="mb-4"
             field={{ ...fieldWithPrice, hidden }}
             readOnly={readOnly}
-            key={index}
+            key={field.name === SystemField.Enum.attendeePhoneNumber ? `attendee-phone-${patientPhoneSelection}` : index}
             {...(field.name === SystemField.Enum.location && {
               onValueChange: ({ value }) => {
                 syncPhoneFields(value);

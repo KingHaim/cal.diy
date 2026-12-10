@@ -28,7 +28,7 @@ describe("patient history for appointment entry", () => {
         ],
         "aNa"
       )
-    ).toEqual([{ name: "Ana Ejemplo", email: "ANA@example.test", address: "Calle Nueva" }]);
+    ).toEqual([{ name: "Ana Ejemplo", email: "ANA@example.test", address: "Calle Nueva", phoneNumber: "" }]);
   });
 
   it("does not copy additional guests or merge people who share an email address", () => {
@@ -50,6 +50,23 @@ describe("patient history for appointment entry", () => {
       "Calle Uno",
       "Calle Dos",
     ]);
+  });
+
+  it("uses the latest available attendee number, not reminder or guest numbers", () => {
+    const email = "ana@example.test";
+    const name = "Ana Ejemplo";
+    const booking = (phoneNumber: string | null, responses: unknown) => ({
+      attendees: [{ name, email, phoneNumber }, { name: "Guest", email: "guest@example.test", phoneNumber: "+12025550144" }],
+      responses,
+    });
+    const noContact = booking(null, { smsReminderNumber: "+12025550143", aiAgentCallPhoneNumber: "+12025550145" });
+    expect(recentPatients([noContact], email)[0].phoneNumber).toBe("");
+    expect(recentPatients([
+      noContact,
+      booking(null, { attendeePhoneNumber: " +12025550142 " }),
+      booking("+12025550146", null),
+    ], email)[0].phoneNumber).toBe("+12025550142");
+    expect(recentPatients([booking("+12025550146", null)], email)[0].phoneNumber).toBe("+12025550146");
   });
 
   it("limits the number of suggestions", () => {
