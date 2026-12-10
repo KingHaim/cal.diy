@@ -60,6 +60,7 @@ test("admin can select a past guest without creating a booking until confirmatio
     await expect(page.getByTestId("success-page")).toBeVisible();
     const created = await bookingsAfterFixture();
     expect(created).toHaveLength(1);
+    expect(created[0].responses).toMatchObject({ location: { value: "attendeeInPerson", optionValue: address } });
     expect(created[0].attendees).toEqual(expect.arrayContaining([expect.objectContaining({ name, email })]));
   } finally {
     await users.deleteAll();
