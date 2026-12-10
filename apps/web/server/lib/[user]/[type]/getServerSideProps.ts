@@ -7,6 +7,7 @@ import { EventRepository } from "@calcom/features/eventtypes/repositories/EventR
 import { shouldHideBrandingForUserEvent } from "@calcom/features/profile/lib/hideBranding";
 import { UserRepository } from "@calcom/features/users/repositories/UserRepository";
 import slugify from "@calcom/lib/slugify";
+import { patientAppointmentSlugs } from "~/bookings/lib/pastPatients";
 import { prisma } from "@calcom/prisma";
 import { BookingStatus, RedirectType } from "@calcom/prisma/enums";
 import { handleOrgRedirect } from "@lib/handleOrgRedirect";
@@ -26,6 +27,7 @@ type Props = {
   isSEOIndexable: boolean | null;
   themeBasis: null | string;
   orgBannerUrl: null;
+  canBookForPatient?: boolean;
 };
 
 async function processReschedule({
@@ -258,6 +260,18 @@ async function getUserPageProps(context: GetServerSidePropsContext) {
     } as const;
   }
 
+  const canBookForPatient = Boolean(
+    context.query.bookForPatient === "1" &&
+      session?.user?.role === "ADMIN" &&
+      session.user.id === user.id &&
+      !session.user.impersonatedBy &&
+      !eventData.team &&
+      !eventData.entity.orgSlug &&
+      !rescheduleUid &&
+      !bookingUid &&
+      patientAppointmentSlugs.includes(slug)
+  );
+
   const allowSEOIndexing = org
     ? user?.profile?.organization?.organizationSettings?.allowSEOIndexing
       ? user?.allowSEOIndexing
@@ -266,6 +280,7 @@ async function getUserPageProps(context: GetServerSidePropsContext) {
 
   const props: Props = {
     eventData: eventData,
+    canBookForPatient,
     user: username,
     slug,
     isBrandingHidden: shouldHideBrandingForUserEvent({

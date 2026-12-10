@@ -26,11 +26,11 @@ import { useCalendars } from "../hooks/useCalendars";
 import { useSlots } from "../hooks/useSlots";
 import { useVerifyCode } from "../hooks/useVerifyCode";
 import { useVerifyEmail } from "../hooks/useVerifyEmail";
-import { patientAppointmentSlugs } from "../lib/pastPatients";
 import { PatientBookingContext } from "./BookEventForm/PastPatientPicker";
 import { Booker as BookerComponent } from "./Booker";
 
 export type BookerWebWrapperAtomProps = BookerProps & {
+  canBookForPatient?: boolean;
   eventData?: NonNullable<Awaited<ReturnType<typeof getPublicEvent>>>;
 };
 
@@ -114,16 +114,7 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
   }, [searchParams, firstNameQueryParam, lastNameQueryParam]);
 
   const isEmbed = useIsEmbed();
-  const patientBooking =
-    searchParams?.get("bookForPatient") === "1" &&
-    session?.user.role === "ADMIN" &&
-    !session.user.impersonatedBy &&
-    session.user.username === props.username &&
-    !props.isTeamEvent &&
-    !props.entity.orgSlug &&
-    !isEmbed &&
-    !rescheduleUid &&
-    patientAppointmentSlugs.includes(props.eventSlug);
+  const patientBooking = props.canBookForPatient === true && !isEmbed && !rescheduleUid;
 
   const bookerForm = useBookingForm({
     event: event.data,

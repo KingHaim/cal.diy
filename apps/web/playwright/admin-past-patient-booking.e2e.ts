@@ -54,7 +54,37 @@ test("admin can select a past guest without creating a booking until confirmatio
     await expect(page).toHaveURL(/bookForPatient=1/);
     await selectFirstAvailableTimeSlotNextMonth(page);
 
-    await page.getByRole("searchbox", { name: "Search by name or email" }).fill(email);
+    const visibleState = new URL(page.url());
+    visibleState.searchParams.set("overlayCalendar", "true");
+    await page.goto(visibleState.toString());
+    await expect(page.getByRole("searchbox", { name: "Search by name or email" })).toBeVisible();
+
+    const search = page.getByRole("searchbox", { name: "Search by name or email" });
+    // The input can render from server HTML before React attaches the search handler.
+    // Retry input only until the browser has actually sent a search request.
+    const searchResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/booking-patients" &&
+        response.request().method() === "POST",
+      { timeout: 35000 }
+    );
+    let observedResponse: Awaited<typeof searchResponse> | undefined;
+    const captureResponse = searchResponse.then((response) => {
+      observedResponse = response;
+    });
+    await Promise.all([
+      captureResponse,
+      expect(async () => {
+        if (observedResponse) return;
+        await search.clear();
+        await search.fill(email);
+        await expect.poll(() => Boolean(observedResponse), { timeout: 2500 }).toBe(true);
+      }).toPass({ timeout: 30000 }),
+    ]);
+    if (!observedResponse) throw new Error("Missing synthetic patient search response");
+    const response = observedResponse;
+    expect(response.status(), "Synthetic patient search API status").toBe(200);
+    expect(await response.json()).toEqual(expect.arrayContaining([expect.objectContaining({ name, email, address })]));
     await page.getByRole("button", { name: `${name} · ${email}` }).click();
     await expect(page.locator('[name="name"]')).toHaveValue(name);
     await expect(page.locator('[name="email"]')).toHaveValue(email);
