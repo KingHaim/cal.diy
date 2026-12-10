@@ -4,14 +4,16 @@ import type { GetBookingType } from "@calcom/features/bookings/lib/get-booking";
 import getLocationOptionsForSelect from "@calcom/features/bookings/lib/getLocationOptionsForSelect";
 import { fieldsThatSupportLabelAsSafeHtml } from "@calcom/features/form-builder/fieldsThatSupportLabelAsSafeHtml";
 import { fieldTypesConfigMap } from "@calcom/features/form-builder/fieldTypes";
+import { preprocessNameFieldDataWithVariant } from "@calcom/features/form-builder/utils";
 import { SystemField } from "@calcom/lib/bookings/SystemField";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { markdownToSafeHTML } from "@calcom/lib/markdownToSafeHTML";
 import type { RouterOutputs } from "@calcom/trpc/react";
 import { FormBuilderField } from "@calcom/web/modules/form-builder/components/FormBuilderField";
-import { useMemo, useRef } from "react";
+import { useContext, useMemo, useRef } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
+import { PastPatientPicker, PatientBookingContext } from "./PastPatientPicker";
 
 type TouchedFields = {
   responses?: Record<string, boolean>;
@@ -41,6 +43,7 @@ export const BookingFields = ({
 }) => {
   const { t, i18n } = useLocale();
   const { watch, setValue, formState } = useFormContext();
+  const allowPatientPicker = useContext(PatientBookingContext);
   const locationResponse = watch("responses.location");
   const currentView = rescheduleUid ? "reschedule" : "";
   // Identify all phone fields (except location field)
@@ -124,6 +127,27 @@ export const BookingFields = ({
     // TODO: It might make sense to extract this logic into BookingFields config, that would allow to quickly configure system fields and their editability in fresh booking and reschedule booking view
     // The logic here intends to make modifications to booking fields based on the way we want to specifically show Booking Form
     <div>
+      {allowPatientPicker && !rescheduleUid && !isDynamicGroupBooking && (
+        <PastPatientPicker
+          onSelect={(patient) => {
+            const nameField = fields.find((field) => field.name === SystemField.Enum.name);
+            const variant = nameField?.variant === "firstAndLastName" ? "firstAndLastName" : "fullName";
+            setValue("responses.name", preprocessNameFieldDataWithVariant(variant, patient.name), {
+              shouldDirty: true,
+            });
+            setValue("responses.email", patient.email, { shouldDirty: true });
+            if (
+              locations.some((location) => location.type === DefaultEventLocationTypeEnum.AttendeeInPerson)
+            ) {
+              setValue(
+                "responses.location",
+                { value: DefaultEventLocationTypeEnum.AttendeeInPerson, optionValue: patient.address },
+                { shouldDirty: true }
+              );
+            }
+          }}
+        />
+      )}
       {fields.map((field, index) => {
         // During reschedule by default all system fields are readOnly. Make them editable on case by case basis.
         // Allowing a system field to be edited might require sending emails to attendees, so we need to be careful

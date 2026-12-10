@@ -26,6 +26,8 @@ import { useCalendars } from "../hooks/useCalendars";
 import { useSlots } from "../hooks/useSlots";
 import { useVerifyCode } from "../hooks/useVerifyCode";
 import { useVerifyEmail } from "../hooks/useVerifyEmail";
+import { patientAppointmentSlugs } from "../lib/pastPatients";
+import { PatientBookingContext } from "./BookEventForm/PastPatientPicker";
 import { Booker as BookerComponent } from "./Booker";
 
 export type BookerWebWrapperAtomProps = BookerProps & {
@@ -111,11 +113,23 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
     };
   }, [searchParams, firstNameQueryParam, lastNameQueryParam]);
 
+  const isEmbed = useIsEmbed();
+  const patientBooking =
+    searchParams?.get("bookForPatient") === "1" &&
+    session?.user.role === "ADMIN" &&
+    !session.user.impersonatedBy &&
+    session.user.username === props.username &&
+    !props.isTeamEvent &&
+    !props.entity.orgSlug &&
+    !isEmbed &&
+    !rescheduleUid &&
+    patientAppointmentSlugs.includes(props.eventSlug);
+
   const bookerForm = useBookingForm({
     event: event.data,
-    sessionEmail: session?.user.email,
-    sessionUsername: session?.user.username,
-    sessionName: session?.user.name,
+    sessionEmail: patientBooking ? undefined : session?.user.email,
+    sessionUsername: patientBooking ? undefined : session?.user.username,
+    sessionName: patientBooking ? undefined : session?.user.name,
     hasSession,
     extraOptions: routerQuery,
     prefillFormParams,
@@ -129,8 +143,6 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
     eventTypeId: event?.data?.id,
   });
   const slots = useSlots(event?.data ? { id: event.data.id, length: event.data.length } : null);
-
-  const isEmbed = useIsEmbed();
 
   /**
    * Prioritize dateSchedule load
@@ -200,7 +212,7 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
     if (hasSession) onOverlaySwitchStateChange(true);
   }, [hasSession]);
 
-  return (
+  const booker = (
     <BookerComponent
       {...props}
       onOverlayClickNoCalendar={() => {
@@ -236,6 +248,8 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
       renderCaptcha
     />
   );
+
+  return <PatientBookingContext.Provider value={patientBooking}>{booker}</PatientBookingContext.Provider>;
 };
 
 export const BookerWebWrapper = (props: BookerWebWrapperAtomProps) => {

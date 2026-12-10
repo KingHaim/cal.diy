@@ -6,8 +6,10 @@ import type { PageProps } from "app/_types";
 import { _generateMetadata, getTranslate } from "app/_utils";
 import { ShellMainAppDir } from "app/(use-page-wrapper)/(main-nav)/ShellMainAppDir";
 import { cookies, headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { patientAppointmentSlugs } from "~/bookings/lib/pastPatients";
 import { validStatuses } from "~/bookings/lib/validStatuses";
 import BookingsList from "~/bookings/views/bookings-view";
 
@@ -47,6 +49,21 @@ const Page = async ({ params }: PageProps) => {
     featuresRepository.checkIfUserHasFeature(userId, "bookings-v3"),
   ]);
 
+  const username = session.user.username;
+  const appointmentTypes =
+    username && session.user.role === "ADMIN" && !session.user.impersonatedBy
+      ? await prisma.eventType.findMany({
+          where: {
+            OR: [{ userId }, { users: { some: { id: userId } } }],
+            teamId: null,
+            hidden: false,
+            slug: { in: patientAppointmentSlugs },
+          },
+          orderBy: [{ length: "asc" }, { title: "asc" }],
+          select: { id: true, title: true, slug: true },
+        })
+      : [];
+
   return (
     <ShellMainAppDir
       {...(!bookingsV3Enabled
@@ -55,6 +72,24 @@ const Page = async ({ params }: PageProps) => {
             subtitle: t("bookings_description"),
           }
         : {})}>
+      {username && appointmentTypes.length > 0 && (
+        <details className="border-subtle mb-4 rounded-lg border p-3">
+          <summary className="text-emphasis cursor-pointer text-sm font-medium">
+            {t("appointment_add")}
+          </summary>
+          <ul className="mt-2 space-y-1">
+            {appointmentTypes.map((type) => (
+              <li key={type.id}>
+                <Link
+                  className="text-emphasis block rounded px-2 py-1 text-sm underline"
+                  href={`/${encodeURIComponent(username)}/${encodeURIComponent(type.slug)}?bookForPatient=1`}>
+                  {type.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <BookingsList
         status={parsed.data.status}
         userId={userId}

@@ -1,0 +1,68 @@
+import { randomUUID } from "node:crypto";
+import { expect } from "@playwright/test";
+
+import { prisma } from "@calcom/prisma";
+
+import { test } from "./lib/fixtures";
+import { selectFirstAvailableTimeSlotNextMonth } from "./lib/testUtils";
+
+test("admin can select a past guest without creating a booking until confirmation", async ({
+  page,
+  users,
+}) => {
+  const title = "Synthetic physiotherapy session";
+  const slug = "physiotherapy-session";
+  const name = "Synthetic Past Patient";
+  const email = `test-${randomUUID()}@example.com`;
+  const address = "12 Synthetic Test Street";
+  const owner = await users.create({
+    role: "ADMIN",
+    locale: "en",
+    eventTypes: [{ title, slug, length: 60, locations: [{ type: "attendeeInPerson" }] }],
+  });
+  const eventType = owner.eventTypes.find((event) => event.slug === slug);
+  if (!eventType) throw new Error("Missing synthetic event type");
+
+  const previous = await prisma.booking.create({
+    data: {
+      uid: randomUUID(),
+      title,
+      userId: owner.id,
+      eventTypeId: eventType.id,
+      startTime: new Date(Date.now() - 3 * 86400000),
+      endTime: new Date(Date.now() - 3 * 86400000 + 3600000),
+      attendees: { create: { name, email, timeZone: "Europe/London" } },
+      responses: { name, email, location: { value: "attendeeInPerson", optionValue: address } },
+    },
+  });
+  const bookingsAfterFixture = () =>
+    prisma.booking.findMany({
+      where: { userId: owner.id, eventTypeId: eventType.id, id: { not: previous.id } },
+      include: { attendees: true },
+    });
+
+  try {
+    await owner.apiLogin();
+    await page.goto("/bookings/upcoming");
+    await page.getByText("Add appointment", { exact: true }).click();
+    await page.getByRole("link", { name: title, exact: true }).click();
+    await expect(page).toHaveURL(/bookForPatient=1/);
+    await selectFirstAvailableTimeSlotNextMonth(page);
+
+    await page.getByRole("searchbox", { name: "Search by name or email" }).fill(email);
+    await page.getByRole("button", { name: `${name} · ${email}` }).click();
+    await expect(page.locator('[name="name"]')).toHaveValue(name);
+    await expect(page.locator('[name="email"]')).toHaveValue(email);
+    await expect(page.locator('[data-fob-field-name="location"] input:not([type="radio"])')).toHaveValue(address);
+    expect(await bookingsAfterFixture()).toHaveLength(0);
+
+    await page.getByTestId("confirm-book-button").click();
+    await expect(page.getByTestId("success-page")).toBeVisible();
+    const created = await bookingsAfterFixture();
+    expect(created).toHaveLength(1);
+    expect(created[0].responses).toMatchObject({ location: { value: "attendeeInPerson", optionValue: address } });
+    expect(created[0].attendees).toEqual(expect.arrayContaining([expect.objectContaining({ name, email })]));
+  } finally {
+    await users.deleteAll();
+  }
+});
