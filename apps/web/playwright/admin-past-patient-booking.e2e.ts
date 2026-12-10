@@ -12,23 +12,28 @@ test("admin can select a past guest without creating a booking until confirmatio
 }) => {
   const title = "Synthetic physiotherapy session";
   const slug = "physiotherapy-session";
+  const legacySlug = "legacy-home-visit";
   const name = "Synthetic Past Patient";
   const email = `test-${randomUUID()}@example.com`;
   const address = "12 Synthetic Test Street";
   const owner = await users.create({
     role: "ADMIN",
     locale: "en",
-    eventTypes: [{ title, slug, length: 60, locations: [{ type: "attendeeInPerson" }] }],
+    eventTypes: [
+      { title, slug, length: 60, locations: [{ type: "attendeeInPerson" }] },
+      { title: "Older home-visit service", slug: legacySlug, length: 60, locations: [{ type: "attendeeInPerson" }] },
+    ],
   });
   const eventType = owner.eventTypes.find((event) => event.slug === slug);
-  if (!eventType) throw new Error("Missing synthetic event type");
+  const legacyEventType = owner.eventTypes.find((event) => event.slug === legacySlug);
+  if (!eventType || !legacyEventType) throw new Error("Missing synthetic event types");
 
   const previous = await prisma.booking.create({
     data: {
       uid: randomUUID(),
       title,
       userId: owner.id,
-      eventTypeId: eventType.id,
+      eventTypeId: legacyEventType.id,
       startTime: new Date(Date.now() - 3 * 86400000),
       endTime: new Date(Date.now() - 3 * 86400000 + 3600000),
       attendees: { create: { name, email, timeZone: "Europe/London" } },

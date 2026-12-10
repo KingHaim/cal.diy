@@ -4,7 +4,7 @@ import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { patientAppointmentSlugs, recentPatients } from "~/bookings/lib/pastPatients";
+import { recentPatients } from "~/bookings/lib/pastPatients";
 
 const searchInput = z.object({ query: z.string().trim().min(2).max(100) });
 const noStore = { "Cache-Control": "private, no-store" };
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       userId: session.user.id,
       status: "ACCEPTED",
       endTime: { lte: new Date() },
-      eventType: { slug: { in: patientAppointmentSlugs } },
+      // Historical personal bookings can belong to older or renamed event types.
       attendees: {
         some: {
           OR: [
