@@ -1,0 +1,73 @@
+name: Synthetic admin appointment browser test
+on:
+  push:
+    branches: [test/admin-appointment-sandbox]
+permissions:
+  contents: read
+jobs:
+  booking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: booking_fixture
+          POSTGRES_PASSWORD: local-only
+          POSTGRES_DB: booking_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U booking_fixture -d booking_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://booking_fixture:local-only@127.0.0.1:5432/booking_fixture
+      DATABASE_DIRECT_URL: postgresql://booking_fixture:local-only@127.0.0.1:5432/booking_fixture
+      INSIGHTS_DATABASE_URL: postgresql://booking_fixture:local-only@127.0.0.1:5432/booking_fixture
+      NEXTAUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_WEBAPP_URL: http://localhost:3000
+      NEXT_PUBLIC_WEBSITE_URL: http://localhost:3000
+      NEXT_PUBLIC_EMBED_LIB_URL: http://localhost:3000/embed/embed.js
+      NEXTAUTH_SECRET: synthetic-booking-ci-not-for-production
+      CALENDSO_ENCRYPTION_KEY: "00000000000000000000000000000000"
+      CALCOM_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      TASKER_ENABLE_EMAILS: "0"
+      EMAIL_FROM: synthetic@example.test
+      EMAIL_SERVER_HOST: 127.0.0.1
+      EMAIL_SERVER_PORT: "2525"
+      NEXT_PUBLIC_IS_E2E: "1"
+      PLAYWRIGHT_HEADLESS: "1"
+      YARN_NPM_REGISTRY_SERVER: https://registry.npmjs.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: |
+          corepack enable
+          yarn install --immutable
+      - name: Prepare synthetic database and Chromium
+        run: |
+          yarn prisma generate
+          yarn prisma migrate deploy
+          yarn playwright install --with-deps chromium
+      - name: Start Booking Fisio and run the focused browser test
+        shell: bash
+        run: |
+          set -euo pipefail
+          yarn workspace @calcom/web dev -p 3000 > /tmp/booking-dev.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..100}; do
+            kill -0 "$pid" || { tail -80 /tmp/booking-dev.log; exit 1; }
+            if curl -sf --max-time 10 http://127.0.0.1:3000/auth/login >/dev/null; then break; fi
+            sleep 3
+          done
+          curl -sf --max-time 20 http://127.0.0.1:3000/auth/login >/dev/null || { tail -80 /tmp/booking-dev.log; exit 1; }
+          env -u CI yarn playwright test --config=playwright.config.ts --project=@calcom/web --workers=1 apps/web/playwright/admin-past-patient-booking.e2e.ts
