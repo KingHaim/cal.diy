@@ -1,4 +1,10 @@
 {
+  "appointment_add": "Ajouter un rendez-vous",
+  "appointment_existing_patient": "Patient existant (facultatif)",
+  "appointment_patient_search": "Rechercher par nom ou e-mail",
+  "appointment_patient_searching": "Recherche…",
+  "appointment_patient_none": "Aucun patient ne correspond.",
+  "appointment_patient_error": "Impossible de charger les patients. Vous pouvez saisir les coordonnées à la main.",
   "apply_to_all": "Appliquer à tous",
   "identity_provider": "Fournisseur d'identité",
   "trial_days_left": "Il vous reste $t(day, {\"count\": {{days}} }) pour votre essai Pro",

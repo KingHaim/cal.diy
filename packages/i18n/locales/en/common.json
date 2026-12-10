@@ -1,4 +1,10 @@
 {
+  "appointment_add": "Add appointment",
+  "appointment_existing_patient": "Existing patient (optional)",
+  "appointment_patient_search": "Search by name or email",
+  "appointment_patient_searching": "Searching…",
+  "appointment_patient_none": "No matching patients.",
+  "appointment_patient_error": "Could not load patients. You can enter the details manually.",
   "apply_to_all": "Apply to all",
   "identity_provider": "Identity provider",
   "trial_days_left": "You have $t(day, {\"count\": {{days}} }) left on your pro trial",

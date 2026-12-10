@@ -1,4 +1,10 @@
 {
+  "appointment_add": "Añadir cita",
+  "appointment_existing_patient": "Paciente existente (opcional)",
+  "appointment_patient_search": "Buscar por nombre o correo",
+  "appointment_patient_searching": "Buscando…",
+  "appointment_patient_none": "No se encontraron pacientes.",
+  "appointment_patient_error": "No se pudieron cargar los pacientes. Puedes introducir los datos a mano.",
   "apply_to_all": "Aplicar a todos",
   "identity_provider": "Proveedor de identidad",
   "trial_days_left": "Tienes $t(day, {\"count\": {{days}} }) restantes en tu prueba PRO",
