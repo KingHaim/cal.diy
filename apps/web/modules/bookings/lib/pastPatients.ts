@@ -41,5 +41,5 @@ export function recentPatients(
     if (!previous) patients.set(key, { name, email, address });
     else if (!previous.address && address) previous.address = address;
   }
-  return [...patients.values()].slice(0, 12);
+  return Array.from(patients.values()).slice(0, 12);
 }
