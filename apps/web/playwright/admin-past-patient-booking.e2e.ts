@@ -27,11 +27,12 @@ test("admin can select a past guest without creating a booking until confirmatio
         length: 60,
         locations: [{ type: "attendeeInPerson" }],
         bookingFields: [{
-          name: "attendeePhoneNumber",
+          name: "visitContact",
+          label: "Phone number",
           type: "phone",
           required: true,
           hidden: false,
-          editable: "system-but-optional",
+          editable: "user",
         }],
       },
       { title: "Older home-visit service", slug: legacySlug, length: 60, locations: [{ type: "attendeeInPerson" }] },
@@ -49,7 +50,8 @@ test("admin can select a past guest without creating a booking until confirmatio
       eventTypeId: legacyEventType.id,
       startTime: new Date(Date.now() - 3 * 86400000),
       endTime: new Date(Date.now() - 3 * 86400000 + 3600000),
-      attendees: { create: { name, email, timeZone: "Europe/London", phoneNumber } },
+      attendees: { create: { name, email, timeZone: "Europe/London" } },
+      customInputs: { "Phone number": phoneNumber },
       responses: { name, email, location: { value: "attendeeInPerson", optionValue: address } },
     },
   });
@@ -102,7 +104,7 @@ test("admin can select a past guest without creating a booking until confirmatio
     await expect(page.locator('[name="name"]')).toHaveValue(name);
     await expect(page.locator('[name="email"]')).toHaveValue(email);
     await expect(page.locator('[data-fob-field-name="location"] input:not([type="radio"])')).toHaveValue(address);
-    const phoneInput = page.locator('[data-fob-field-name="attendeePhoneNumber"] input[type="tel"]');
+    const phoneInput = page.locator('[data-fob-field-name="visitContact"] input[type="tel"]');
     await expect(phoneInput).toBeEditable();
     await expect.poll(async () => (await phoneInput.inputValue()).replace(/\D/g, "").slice(-10))
       .toBe("2025550142");
@@ -113,7 +115,7 @@ test("admin can select a past guest without creating a booking until confirmatio
     const created = await bookingsAfterFixture();
     expect(created).toHaveLength(1);
     expect(created[0].responses).toMatchObject({
-      attendeePhoneNumber: phoneNumber,
+      visitContact: phoneNumber,
       location: { value: "attendeeInPerson", optionValue: address },
     });
     expect(created[0].attendees).toEqual(expect.arrayContaining([expect.objectContaining({ name, email })]));

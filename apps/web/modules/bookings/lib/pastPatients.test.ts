@@ -69,6 +69,25 @@ describe("patient history for appointment entry", () => {
     expect(recentPatients([booking("+12025550146", null)], email)[0].phoneNumber).toBe("+12025550146");
   });
 
+  it("reads legacy and configured contact phone answers, but not unrelated responses", () => {
+    const attendees = [{ name: "Ana Ejemplo", email: "ana@example.test" }];
+    expect(recentPatients([{
+      attendees,
+      responses: {},
+      customInputs: { "Número de teléfono": "+12025550142", "Notes": "+12025550143" },
+    }], "ana")[0].phoneNumber).toBe("+12025550142");
+    expect(recentPatients([{
+      attendees,
+      responses: { homePhone: "+12025550142", notes: "+12025550143" },
+      eventType: { bookingFields: [{ name: "homePhone", label: "Phone number", type: "phone" }] },
+    }], "ana")[0].phoneNumber).toBe("+12025550142");
+    expect(recentPatients([{
+      attendees,
+      responses: {},
+      customInputs: { "Phone Number": "+12025550142", "Teléfono": "+12025550143" },
+    }], "ana")[0].phoneNumber).toBe("");
+  });
+
   it("limits the number of suggestions", () => {
     const bookings = Array.from({ length: 20 }, (_, i) => ({
       attendees: [{ name: "Persona " + i, email: `persona${i}@example.test` }],

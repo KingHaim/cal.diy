@@ -42,6 +42,8 @@ export async function POST(request: Request) {
     take: 100,
     select: {
       responses: true,
+      customInputs: true,
+      eventType: { select: { bookingFields: true } },
       attendees: { orderBy: { id: "asc" }, take: 1, select: { name: true, email: true, phoneNumber: true } },
     },
   });

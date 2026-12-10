@@ -13,6 +13,7 @@ import { FormBuilderField } from "@calcom/web/modules/form-builder/components/Fo
 import { useContext, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
+import { patientContactPhoneField } from "../../lib/pastPatients";
 import { PastPatientPicker, PatientBookingContext } from "./PastPatientPicker";
 
 type TouchedFields = {
@@ -137,14 +138,12 @@ export const BookingFields = ({
               shouldDirty: true,
             });
             setValue("responses.email", patient.email, { shouldDirty: true });
-            const phoneField = fields.find(
+            const phoneField = patientContactPhoneField(fields.filter(
               (field) =>
-                field.name === SystemField.Enum.attendeePhoneNumber &&
-                field.type === "phone" &&
                 !field.hidden &&
                 field.editable !== "user-readonly" &&
                 (!field.views || field.views.some((view) => view.id === currentView))
-            );
+            ));
             if (phoneField) {
               // Clear the previous selection's number when this patient has no saved number.
               setValue(`responses.${phoneField.name}`, patient.phoneNumber || "", { shouldDirty: true });
@@ -281,7 +280,7 @@ export const BookingFields = ({
             className="mb-4"
             field={{ ...fieldWithPrice, hidden }}
             readOnly={readOnly}
-            key={field.name === SystemField.Enum.attendeePhoneNumber ? `attendee-phone-${patientPhoneSelection}` : index}
+            key={field.type === "phone" && field.name !== SystemField.Enum.smsReminderNumber && field.name !== SystemField.Enum.aiAgentCallPhoneNumber ? `booking-phone-${field.name}-${patientPhoneSelection}` : index}
             {...(field.name === SystemField.Enum.location && {
               onValueChange: ({ value }) => {
                 syncPhoneFields(value);
