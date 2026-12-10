@@ -16,11 +16,24 @@ test("admin can select a past guest without creating a booking until confirmatio
   const name = "Synthetic Past Patient";
   const email = `test-${randomUUID()}@example.com`;
   const address = "12 Synthetic Test Street";
+  const phoneNumber = "+12025550142";
   const owner = await users.create({
     role: "ADMIN",
     locale: "en",
     eventTypes: [
-      { title, slug, length: 60, locations: [{ type: "attendeeInPerson" }] },
+      {
+        title,
+        slug,
+        length: 60,
+        locations: [{ type: "attendeeInPerson" }],
+        bookingFields: [{
+          name: "attendeePhoneNumber",
+          type: "phone",
+          required: true,
+          hidden: false,
+          editable: "system-but-optional",
+        }],
+      },
       { title: "Older home-visit service", slug: legacySlug, length: 60, locations: [{ type: "attendeeInPerson" }] },
     ],
   });
@@ -36,7 +49,7 @@ test("admin can select a past guest without creating a booking until confirmatio
       eventTypeId: legacyEventType.id,
       startTime: new Date(Date.now() - 3 * 86400000),
       endTime: new Date(Date.now() - 3 * 86400000 + 3600000),
-      attendees: { create: { name, email, timeZone: "Europe/London" } },
+      attendees: { create: { name, email, timeZone: "Europe/London", phoneNumber } },
       responses: { name, email, location: { value: "attendeeInPerson", optionValue: address } },
     },
   });
@@ -84,18 +97,25 @@ test("admin can select a past guest without creating a booking until confirmatio
     if (!observedResponse) throw new Error("Missing synthetic patient search response");
     const response = observedResponse;
     expect(response.status(), "Synthetic patient search API status").toBe(200);
-    expect(await response.json()).toEqual(expect.arrayContaining([expect.objectContaining({ name, email, address })]));
+    expect(await response.json()).toEqual(expect.arrayContaining([expect.objectContaining({ name, email, address, phoneNumber })]));
     await page.getByRole("button", { name: `${name} · ${email}` }).click();
     await expect(page.locator('[name="name"]')).toHaveValue(name);
     await expect(page.locator('[name="email"]')).toHaveValue(email);
     await expect(page.locator('[data-fob-field-name="location"] input:not([type="radio"])')).toHaveValue(address);
+    const phoneInput = page.locator('[data-fob-field-name="attendeePhoneNumber"] input[type="tel"]');
+    await expect(phoneInput).toBeEditable();
+    await expect.poll(async () => (await phoneInput.inputValue()).replace(/\D/g, "").slice(-10))
+      .toBe("2025550142");
     expect(await bookingsAfterFixture()).toHaveLength(0);
 
     await page.getByTestId("confirm-book-button").click();
     await expect(page.getByTestId("success-page")).toBeVisible();
     const created = await bookingsAfterFixture();
     expect(created).toHaveLength(1);
-    expect(created[0].responses).toMatchObject({ location: { value: "attendeeInPerson", optionValue: address } });
+    expect(created[0].responses).toMatchObject({
+      attendeePhoneNumber: phoneNumber,
+      location: { value: "attendeeInPerson", optionValue: address },
+    });
     expect(created[0].attendees).toEqual(expect.arrayContaining([expect.objectContaining({ name, email })]));
   } finally {
     await users.deleteAll();
