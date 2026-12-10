@@ -136,6 +136,18 @@ export const BookingFields = ({
               shouldDirty: true,
             });
             setValue("responses.email", patient.email, { shouldDirty: true });
+            const phoneField = fields.find(
+              (field) =>
+                field.name === SystemField.Enum.attendeePhoneNumber &&
+                field.type === "phone" &&
+                !field.hidden &&
+                field.editable !== "user-readonly" &&
+                (!field.views || field.views.some((view) => view.id === currentView))
+            );
+            if (phoneField) {
+              // Clear the previous selection's number when this patient has no saved number.
+              setValue(`responses.${phoneField.name}`, patient.phoneNumber || "", { shouldDirty: true });
+            }
             if (
               locations.some((location) => location.type === DefaultEventLocationTypeEnum.AttendeeInPerson)
             ) {
