@@ -262,8 +262,8 @@ async function getUserPageProps(context: GetServerSidePropsContext) {
 
   const canBookForPatient = Boolean(
     context.query.bookForPatient === "1" &&
-      session?.user?.id === user.id &&
-      session.user.role === "ADMIN" &&
+      session?.user?.role === "ADMIN" &&
+      session.user.id === user.id &&
       !session.user.impersonatedBy &&
       !eventData.team &&
       !eventData.entity.orgSlug &&

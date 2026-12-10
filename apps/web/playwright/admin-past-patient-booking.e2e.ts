@@ -54,6 +54,11 @@ test("admin can select a past guest without creating a booking until confirmatio
     await expect(page).toHaveURL(/bookForPatient=1/);
     await selectFirstAvailableTimeSlotNextMonth(page);
 
+    const visibleState = new URL(page.url());
+    visibleState.searchParams.set("overlayCalendar", "true");
+    await page.goto(visibleState.toString());
+    await expect(page.getByRole("searchbox", { name: "Search by name or email" })).toBeVisible();
+
     await page.getByRole("searchbox", { name: "Search by name or email" }).fill(email);
     await page.getByRole("button", { name: `${name} · ${email}` }).click();
     await expect(page.locator('[name="name"]')).toHaveValue(name);
