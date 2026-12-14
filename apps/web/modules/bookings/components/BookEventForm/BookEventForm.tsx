@@ -20,7 +20,7 @@ import { useMemo, useState } from "react";
 import type { FieldError } from "react-hook-form";
 import type { IUseBookingErrors, IUseBookingLoadingStates } from "../../hooks/useBookings";
 import { BookingFields } from "./BookingFields";
-import type { FixtureSignature } from "./FirstVisitConsentPreview";
+import type { FixtureSignature, FixtureVerification } from "./FirstVisitConsentPreview";
 import { firstVisitCopy, FirstVisitConsentPreview } from "./FirstVisitConsentPreview";
 import { FormSkeleton } from "./Skeleton";
 
@@ -29,6 +29,8 @@ type BookEventFormProps = {
   onSubmit: () => void;
   /** Optional local-only hook for an isolated consent archive test. */
   onFixtureConfirm?: (signature: FixtureSignature) => void;
+  /** End-to-end test transport only, never populated in the live booking flow. */
+  fixtureTransport?: FixtureVerification & { archiveAndConfirm: (signature: FixtureSignature) => Promise<void> };
   errorRef: React.RefObject<HTMLDivElement>;
   errors: UseBookingFormReturnType["errors"] & IUseBookingErrors;
   loadingStates: IUseBookingLoadingStates;
@@ -52,6 +54,7 @@ export const BookEventForm = ({
   eventQuery,
   onSubmit,
   onFixtureConfirm,
+  fixtureTransport,
   errorRef,
   errors,
   loadingStates,
@@ -283,15 +286,26 @@ export const BookEventForm = ({
       {previewResult && <p className="text-subtle mt-3 text-sm" role="status">{previewResult}</p>}
       {previewOpen && (
         <FirstVisitConsentPreview
+          key={fixtureTransport ? "verified-fixture" : "visual-fixture"}
+          verification={fixtureTransport}
           locale={i18n.language}
           onClose={() => setPreviewOpen(false)}
           onSigned={(signature) => {
+            const done = () => {
+              setPreviewOpen(false);
+              setPreviewSigned(true);
+              setPreviewResult(firstVisitCopy(i18n.language).complete);
+            };
+            if (fixtureTransport) {
+              if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW !== "1") {
+                return Promise.reject(new Error("Fixture transport disabled"));
+              }
+              return fixtureTransport.archiveAndConfirm(signature).then(done);
+            }
             if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1") {
               onFixtureConfirm?.(signature);
             }
-            setPreviewOpen(false);
-            setPreviewSigned(true);
-            setPreviewResult(firstVisitCopy(i18n.language).complete);
+            done();
           }}
         />
       )}
