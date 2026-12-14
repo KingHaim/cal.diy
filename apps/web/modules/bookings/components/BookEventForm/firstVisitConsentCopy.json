@@ -1,18 +1,16 @@
 {
   "es": {
-    "title": "Consentimiento para la valoración inicial",
+    "title": "Cómo son las sesiones de fisioterapia a domicilio.",
     "description": "Lee en qué consiste, firma y después confirma la reserva de prueba.",
     "warning": "Ejemplo ficticio. No es un consentimiento clínico en uso. La simulación no crea citas reales.",
     "lines": [
-      "En la primera visita hablaremos de tus síntomas y objetivos y observaremos cómo te mueves con movimientos suaves, dentro de lo que toleres.",
-      "Algunos movimientos pueden provocar molestias temporales. Puedes pedir una adaptación o parar.",
-      "Puedes hacer preguntas antes de decidir, no aceptar o retirar tu consentimiento. Este consentimiento solo cubre la valoración descrita, no otros tratamientos."
+      "Hablaremos de tus síntomas y objetivos, haremos una valoración funcional y, según el resultado, podremos utilizar terapia manual, ejercicio terapéutico y educación sanitaria, incluidas pautas para casa. Ajustaremos el tratamiento a tu evolución y a lo que toleres. Algunas maniobras o ejercicios pueden provocar molestias temporales. Puedes preguntar, pedir una adaptación o parar, y puedes rechazar o retirar tu consentimiento. Esta información describe cómo suelen ser las sesiones; no sustituye la información ni tu decisión sobre el tratamiento concreto que se te proponga."
     ],
     "end": "Fin de la información",
     "signWith": "Firma con el dedo o el ratón",
     "signature": "Recuadro de firma de prueba",
     "clear": "Borrar firma",
-    "accept": "He leído la información y acepto la valoración inicial descrita.",
+    "accept": "He leído y comprendido cómo se desarrollan habitualmente las sesiones, he tenido la posibilidad de preguntar y acepto las actuaciones que me hayan descrito expresamente. Esta firma no autoriza actuaciones distintas ni tratamientos que aún no se me hayan propuesto.",
     "back": "Volver",
     "sign": "Firmar consentimiento de prueba",
     "confirm": "Confirmar reserva de prueba",
@@ -21,19 +19,17 @@
     "repeat": "Prueba: ya firmaste para esta reserva simulada."
   },
   "fr": {
-    "title": "Consentement au bilan initial",
+    "title": "Comment se déroulent les séances de kinésithérapie à domicile.",
     "description": "Lis les informations, signe, puis confirme la réservation de test.",
     "warning": "Exemple fictif. Ce formulaire n’est pas utilisé en consultation. Aucune réservation réelle n’est créée.",
     "lines": [
-      "Lors de la première visite, nous parlerons de tes symptômes et de tes objectifs, puis nous observerons tes mouvements en douceur, dans la limite de ce que tu tolères.",
-      "Certains mouvements peuvent provoquer une gêne passagère. Tu peux demander une adaptation ou arrêter.",
-      "Tu peux poser des questions avant de décider, refuser ou retirer ton consentement. Ce consentement couvre uniquement le bilan décrit, pas d’autres traitements."
+      "Nous parlerons de vos symptômes et de vos objectifs, ferons un bilan fonctionnel et, selon les résultats, pourrons recourir à la thérapie manuelle, aux exercices thérapeutiques et à l’éducation à la santé, avec des conseils à suivre à domicile. Le traitement sera adapté à votre évolution et à ce que vous tolérez. Certains gestes ou exercices peuvent provoquer une gêne passagère. Vous pouvez poser des questions, demander une adaptation ou arrêter. Vous pouvez refuser ou retirer votre consentement. Ces informations décrivent le déroulement habituel des séances ; elles ne remplacent ni les informations ni votre décision concernant le traitement précis qui vous sera proposé."
     ],
     "end": "Fin des informations",
     "signWith": "Signe avec le doigt ou la souris",
     "signature": "Zone de signature de test",
     "clear": "Effacer la signature",
-    "accept": "J’ai lu les informations et j’accepte le bilan initial décrit.",
+    "accept": "J’ai lu et compris comment se déroulent habituellement les séances, j’ai eu la possibilité de poser des questions et j’accepte les actes qui m’ont été expressément décrits. Cette signature n’autorise pas d’autres actes ni des traitements qui ne m’ont pas encore été proposés.",
     "back": "Retour",
     "sign": "Signer le consentement de test",
     "confirm": "Confirmer la réservation de test",
@@ -42,19 +38,17 @@
     "repeat": "Test : tu as déjà signé pour cette réservation simulée."
   },
   "en": {
-    "title": "Consent for the initial assessment",
+    "title": "What to expect from home physiotherapy sessions.",
     "description": "Read what the assessment involves, sign, then confirm the test booking.",
     "warning": "Fictional example. This form is not in clinical use. No real appointment is booked.",
     "lines": [
-      "At the first visit, we will discuss your symptoms and goals and observe how you move using gentle movements within what you can tolerate.",
-      "Some movements may cause temporary discomfort. You can ask for an adjustment or stop.",
-      "You can ask questions before deciding, decline, or withdraw your consent. This consent covers only the assessment described, not any other treatment."
+      "We will discuss your symptoms and goals, carry out a functional assessment and, depending on what we find, may use manual therapy, therapeutic exercise and health education, including advice for home. We will adapt treatment to your progress and what you can tolerate. Some techniques or exercises may cause temporary discomfort. You can ask questions, request an adjustment or stop, and you can decline or withdraw consent. This information describes how sessions usually work; it does not replace the information or your decision about the specific treatment offered to you."
     ],
     "end": "End of information",
     "signWith": "Sign with your finger or mouse",
     "signature": "Test signature area",
     "clear": "Clear signature",
-    "accept": "I have read the information and agree to the initial assessment described.",
+    "accept": "I have read and understood how sessions usually work, had the opportunity to ask questions, and agree to the procedures that have been expressly described to me. This signature does not authorise other procedures or treatments that have not yet been proposed.",
     "back": "Back",
     "sign": "Sign test consent",
     "confirm": "Confirm test booking",
