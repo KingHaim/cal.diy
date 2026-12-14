@@ -4,9 +4,21 @@ import type { PointerEvent } from "react";
 import { Button } from "@calcom/ui/components/button";
 import { Dialog, DialogContent, DialogFooter } from "@calcom/ui/components/dialog";
 
+import consentCopy from "./firstVisitConsentCopy.json";
+
+export function firstVisitLanguage(locale?: string): keyof typeof consentCopy {
+  const code = locale?.trim().toLowerCase().split(/[-_]/)[0];
+  return code === "en" || code === "fr" ? code : "es";
+}
+
+export function firstVisitCopy(locale?: string) {
+  return consentCopy[firstVisitLanguage(locale)];
+}
+
 type Point = { x: number; y: number };
 
-export function FirstVisitConsentPreview({ onClose, onSigned }: { onClose: () => void; onSigned: () => void }) {
+export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClose: () => void; onSigned: () => void; locale?: string }) {
+  const copy = firstVisitCopy(locale);
   const canvas = useRef<HTMLCanvasElement>(null);
   const readingArea = useRef<HTMLDivElement>(null);
   const stroke = useRef<{ id: number; point: Point } | null>(null);
@@ -64,8 +76,8 @@ export function FirstVisitConsentPreview({ onClose, onSigned }: { onClose: () =>
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
-        title="Consentimiento para la valoración inicial"
-        description="Demostración: lee en qué consiste, firma y después confirma la reserva de prueba."
+        title={copy.title}
+        description={copy.description}
         aria-labelledby="modal-title"
         enableOverflow
         onOpenAutoFocus={(event) => {
@@ -79,28 +91,23 @@ export function FirstVisitConsentPreview({ onClose, onSigned }: { onClose: () =>
           ref={readingArea}
           tabIndex={0}
           role="region"
-          aria-label="Documento de prueba"
+          aria-label={copy.title}
+          lang={firstVisitLanguage(locale)}
           data-testid="first-visit-consent-document"
           onScroll={(e) => checkEnd(e.currentTarget)}
           className="text-default border-subtle max-h-[34dvh] space-y-3 overflow-y-auto overscroll-contain rounded-md border p-4 text-sm">
-          <p><strong>Ejemplo ficticio. No es un consentimiento clínico válido.</strong></p>
-          <p>La simulación no crea una cita real ni guarda la firma dibujada.</p>
-          <h3 className="text-emphasis font-semibold">Qué se propone</h3>
-          <p>Una valoración inicial a domicilio: hablar de tus síntomas y objetivos y observar cómo te mueves con movimientos suaves, dentro de lo que toleres. No incluye de antemano un tratamiento que aún no se haya definido.</p>
-          <h3 className="text-emphasis font-semibold">Qué puedes esperar</h3>
-          <p>Algunos movimientos pueden reproducir temporalmente tus molestias. Puedes pedir una adaptación o parar. La valoración ayuda a decidir qué opciones podrían convenirte; no obliga a iniciar tratamiento.</p>
-          <h3 className="text-emphasis font-semibold">Tu decisión</h3>
-          <p>Puedes preguntar antes de decidir, no firmar o retirar tu consentimiento. Si luego se propone una actuación distinta, se te informará y podrás decidir sobre ella. Si reservas para otra persona o no puedes dibujar la firma, consulta antes con el profesional.</p>
-          <p className="font-semibold">Fin del documento de prueba.</p>
+          <p><strong>{copy.warning}</strong></p>
+          {copy.lines.map((line) => <p key={line} data-consent-line>{line}</p>)}
+          <p className="font-semibold">{copy.end}</p>
         </div>
-        {signed && <p role="status">Firma de prueba completada. Todavía no has reservado.</p>}
+        {signed && <p role="status">{copy.signed}</p>}
         {read && !signed && (
           <div className="mt-4 space-y-2">
-            <p className="text-emphasis text-sm font-medium">Firma con el dedo o el ratón</p>
+            <p className="text-emphasis text-sm font-medium">{copy.signWith}</p>
             <canvas
               ref={canvas}
               data-testid="first-visit-consent-canvas"
-              aria-label="Recuadro de firma de prueba"
+              aria-label={copy.signature}
               width={600}
               height={160}
               className="border-subtle bg-default text-emphasis block h-24 w-full touch-none rounded-md border"
@@ -110,21 +117,21 @@ export function FirstVisitConsentPreview({ onClose, onSigned }: { onClose: () =>
               onPointerCancel={stop}
               onLostPointerCapture={stop}
             />
-            <Button type="button" color="minimal" onClick={clear}>Borrar firma</Button>
+            <Button type="button" color="minimal" onClick={clear}>{copy.clear}</Button>
             <label className="text-default flex items-center gap-2 text-sm">
               <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.currentTarget.checked)} />
-              He leído la información de prueba y acepto la valoración inicial descrita. La firma no autoriza otros tratamientos.
+              {copy.accept}
             </label>
           </div>
         )}
         <DialogFooter noSticky>
-          <Button type="button" color="minimal" onClick={onClose}>Volver</Button>
+          <Button type="button" color="minimal" onClick={onClose}>{copy.back}</Button>
           {signed ? (
-            <Button type="button" color="primary" onClick={onSigned}>Confirmar reserva de prueba</Button>
+            <Button type="button" color="primary" onClick={onSigned}>{copy.confirm}</Button>
           ) : (
             <Button type="button" color="primary" disabled={!read || !ink || !accepted} onClick={() => {
               if (read && ink && accepted) { clear(); setSigned(true); }
-            }}>Firmar consentimiento de prueba</Button>
+            }}>{copy.sign}</Button>
           )}
         </DialogFooter>
       </DialogContent>
