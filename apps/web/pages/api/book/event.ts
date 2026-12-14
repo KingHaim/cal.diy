@@ -6,6 +6,7 @@ import { EventTypeRepository } from "@calcom/features/eventtypes/repositories/ev
 import { FeaturesRepository } from "@calcom/features/flags/features.repository";
 import { checkRateLimitAndThrowError } from "@calcom/lib/checkRateLimitAndThrowError";
 import getIP from "@calcom/lib/getIP";
+import { HttpError } from "@calcom/lib/http-error";
 import { checkCfTurnstileToken } from "@calcom/lib/server/checkCfTurnstileToken";
 import { defaultResponder } from "@calcom/lib/server/defaultResponder";
 import { piiHasher } from "@calcom/lib/server/PiiHasher";
@@ -13,6 +14,8 @@ import type { TraceContext } from "@calcom/lib/tracing";
 import { prisma } from "@calcom/prisma";
 import { CreationSource } from "@calcom/prisma/enums";
 import type { NextApiRequest } from "next";
+
+import { consentFixtureDecision } from "../../../modules/bookings/lib/consentFixtureDecision";
 
 async function handler(req: NextApiRequest & { userId?: number; traceContext: TraceContext }) {
   const userIp = getIP(req);
@@ -38,6 +41,20 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
     rateLimitingType: "core",
     identifier: `createBooking:${piiHasher.hash(userIp)}`,
   });
+
+  // Test-only seam: disabled for every deployed build and every real patient.
+  const consentFixture = consentFixtureDecision(
+    {
+      nodeEnv: process.env.NODE_ENV,
+      enabled: process.env.FIRST_VISIT_CONSENT_FIXTURE,
+      eventTypeId: process.env.FIRST_VISIT_CONSENT_FIXTURE_EVENT_TYPE_ID,
+    },
+    req.body,
+    req.headers["x-first-visit-consent-fixture"]
+  );
+  if (consentFixture === "signature_required") {
+    throw new HttpError({ statusCode: 409, message: "first_visit_signature_required" });
+  }
 
   const session = await getServerSession({ req });
   /* To mimic API behavior and comply with types */
