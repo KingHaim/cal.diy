@@ -1,0 +1,65 @@
+{
+  "es": {
+    "title": "Consentimiento para la valoración inicial",
+    "description": "Lee en qué consiste, firma y después confirma la reserva de prueba.",
+    "warning": "Ejemplo ficticio. No es un consentimiento clínico en uso. La simulación no crea citas reales.",
+    "lines": [
+      "En la primera visita hablaremos de tus síntomas y objetivos y observaremos cómo te mueves con movimientos suaves, dentro de lo que toleres.",
+      "Algunos movimientos pueden provocar molestias temporales. Puedes pedir una adaptación o parar.",
+      "Puedes hacer preguntas antes de decidir, no aceptar o retirar tu consentimiento. Este consentimiento solo cubre la valoración descrita, no otros tratamientos."
+    ],
+    "end": "Fin de la información",
+    "signWith": "Firma con el dedo o el ratón",
+    "signature": "Recuadro de firma de prueba",
+    "clear": "Borrar firma",
+    "accept": "He leído la información y acepto la valoración inicial descrita.",
+    "back": "Volver",
+    "sign": "Firmar consentimiento de prueba",
+    "confirm": "Confirmar reserva de prueba",
+    "signed": "Firma de prueba completada. Todavía no has reservado.",
+    "complete": "Reserva simulada. No se ha creado una cita real.",
+    "repeat": "Prueba: ya firmaste para esta reserva simulada."
+  },
+  "fr": {
+    "title": "Consentement au bilan initial",
+    "description": "Lis les informations, signe, puis confirme la réservation de test.",
+    "warning": "Exemple fictif. Ce formulaire n’est pas utilisé en consultation. Aucune réservation réelle n’est créée.",
+    "lines": [
+      "Lors de la première visite, nous parlerons de tes symptômes et de tes objectifs, puis nous observerons tes mouvements en douceur, dans la limite de ce que tu tolères.",
+      "Certains mouvements peuvent provoquer une gêne passagère. Tu peux demander une adaptation ou arrêter.",
+      "Tu peux poser des questions avant de décider, refuser ou retirer ton consentement. Ce consentement couvre uniquement le bilan décrit, pas d’autres traitements."
+    ],
+    "end": "Fin des informations",
+    "signWith": "Signe avec le doigt ou la souris",
+    "signature": "Zone de signature de test",
+    "clear": "Effacer la signature",
+    "accept": "J’ai lu les informations et j’accepte le bilan initial décrit.",
+    "back": "Retour",
+    "sign": "Signer le consentement de test",
+    "confirm": "Confirmer la réservation de test",
+    "signed": "Signature de test effectuée. La réservation n’est pas encore confirmée.",
+    "complete": "Réservation simulée. Aucun rendez-vous réel n’a été créé.",
+    "repeat": "Test : tu as déjà signé pour cette réservation simulée."
+  },
+  "en": {
+    "title": "Consent for the initial assessment",
+    "description": "Read what the assessment involves, sign, then confirm the test booking.",
+    "warning": "Fictional example. This form is not in clinical use. No real appointment is booked.",
+    "lines": [
+      "At the first visit, we will discuss your symptoms and goals and observe how you move using gentle movements within what you can tolerate.",
+      "Some movements may cause temporary discomfort. You can ask for an adjustment or stop.",
+      "You can ask questions before deciding, decline, or withdraw your consent. This consent covers only the assessment described, not any other treatment."
+    ],
+    "end": "End of information",
+    "signWith": "Sign with your finger or mouse",
+    "signature": "Test signature area",
+    "clear": "Clear signature",
+    "accept": "I have read the information and agree to the initial assessment described.",
+    "back": "Back",
+    "sign": "Sign test consent",
+    "confirm": "Confirm test booking",
+    "signed": "Test signature complete. Your booking is not confirmed yet.",
+    "complete": "Simulated booking. No real appointment was created.",
+    "repeat": "Test: you have already signed for this simulated booking."
+  }
+}
