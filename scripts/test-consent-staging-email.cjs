@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path=require("node:path");
 const ts = require("typescript");
-const p = process.argv[2] || path.join(__dirname,"consentVerificationDelivery.server.ts");
+const p = process.argv[2] || path.resolve(__dirname,"../packages/features/bookings/lib/service/consentVerificationDelivery.server.ts");
 const input = fs.readFileSync(p,"utf8");
 const {outputText,diagnostics}=ts.transpileModule(input,{fileName:p,reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
 assert.deepEqual(diagnostics,[]);
