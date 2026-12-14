@@ -13,6 +13,7 @@ export function FirstVisitConsentPreview({ onClose, onSigned }: { onClose: () =>
   const [read, setRead] = useState(false);
   const [ink, setInk] = useState(false);
   const [accepted, setAccepted] = useState(false);
+  const [signed, setSigned] = useState(false);
 
   function checkEnd(node: HTMLDivElement) {
     if (node.scrollTop + node.clientHeight >= node.scrollHeight - 2) setRead(true);
@@ -63,8 +64,8 @@ export function FirstVisitConsentPreview({ onClose, onSigned }: { onClose: () =>
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
-        title="Documento de primera visita"
-        description="Demostración: lee hasta el final para firmar sin salir de la reserva."
+        title="Consentimiento para la valoración inicial"
+        description="Demostración: lee en qué consiste, firma y después confirma la reserva de prueba."
         aria-labelledby="modal-title"
         enableOverflow
         onOpenAutoFocus={(event) => {
@@ -83,16 +84,17 @@ export function FirstVisitConsentPreview({ onClose, onSigned }: { onClose: () =>
           onScroll={(e) => checkEnd(e.currentTarget)}
           className="text-default border-subtle max-h-[34dvh] space-y-3 overflow-y-auto overscroll-contain rounded-md border p-4 text-sm">
           <p><strong>Ejemplo ficticio. No es un consentimiento clínico válido.</strong></p>
-          <p>Esta pantalla prueba la lectura y la firma de un documento durante la reserva. No crea una cita real ni guarda la firma dibujada.</p>
-          <h3 className="text-emphasis font-semibold">Antes de la visita</h3>
-          <p>En una visita real, el profesional te informaría de la valoración prevista. Puedes hacer preguntas y solicitar una copia antes de decidir.</p>
-          <h3 className="text-emphasis font-semibold">En la visita</h3>
-          <p>El profesional te explicará el tratamiento concreto. Podrás decidir si lo aceptas o rechazas. Este documento no sustituye un consentimiento específico cuando corresponda.</p>
-          <h3 className="text-emphasis font-semibold">Si necesitas ayuda</h3>
-          <p>Contacta con el profesional si no puedes dibujar la firma o estás reservando para otra persona.</p>
+          <p>La simulación no crea una cita real ni guarda la firma dibujada.</p>
+          <h3 className="text-emphasis font-semibold">Qué se propone</h3>
+          <p>Una valoración inicial a domicilio: hablar de tus síntomas y objetivos y observar cómo te mueves con movimientos suaves, dentro de lo que toleres. No incluye de antemano un tratamiento que aún no se haya definido.</p>
+          <h3 className="text-emphasis font-semibold">Qué puedes esperar</h3>
+          <p>Algunos movimientos pueden reproducir temporalmente tus molestias. Puedes pedir una adaptación o parar. La valoración ayuda a decidir qué opciones podrían convenirte; no obliga a iniciar tratamiento.</p>
+          <h3 className="text-emphasis font-semibold">Tu decisión</h3>
+          <p>Puedes preguntar antes de decidir, no firmar o retirar tu consentimiento. Si luego se propone una actuación distinta, se te informará y podrás decidir sobre ella. Si reservas para otra persona o no puedes dibujar la firma, consulta antes con el profesional.</p>
           <p className="font-semibold">Fin del documento de prueba.</p>
         </div>
-        {read && (
+        {signed && <p role="status">Firma de prueba completada. Todavía no has reservado.</p>}
+        {read && !signed && (
           <div className="mt-4 space-y-2">
             <p className="text-emphasis text-sm font-medium">Firma con el dedo o el ratón</p>
             <canvas
@@ -111,15 +113,19 @@ export function FirstVisitConsentPreview({ onClose, onSigned }: { onClose: () =>
             <Button type="button" color="minimal" onClick={clear}>Borrar firma</Button>
             <label className="text-default flex items-center gap-2 text-sm">
               <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.currentTarget.checked)} />
-              He leído el documento de prueba y acepto firmarlo.
+              He leído la información de prueba y acepto la valoración inicial descrita. La firma no autoriza otros tratamientos.
             </label>
           </div>
         )}
         <DialogFooter noSticky>
           <Button type="button" color="minimal" onClick={onClose}>Volver</Button>
-          <Button type="button" color="primary" disabled={!read || !ink || !accepted} onClick={() => {
-            if (read && ink && accepted) { clear(); onSigned(); }
-          }}>Firmar y confirmar</Button>
+          {signed ? (
+            <Button type="button" color="primary" onClick={onSigned}>Confirmar reserva de prueba</Button>
+          ) : (
+            <Button type="button" color="primary" disabled={!read || !ink || !accepted} onClick={() => {
+              if (read && ink && accepted) { clear(); setSigned(true); }
+            }}>Firmar consentimiento de prueba</Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
