@@ -20,6 +20,7 @@ import { useMemo, useState } from "react";
 import type { FieldError } from "react-hook-form";
 import type { IUseBookingErrors, IUseBookingLoadingStates } from "../../hooks/useBookings";
 import { BookingFields } from "./BookingFields";
+import { FirstVisitConsentPreview } from "./FirstVisitConsentPreview";
 import { FormSkeleton } from "./Skeleton";
 
 type BookEventFormProps = {
@@ -75,6 +76,9 @@ export const BookEventForm = ({
   const isPlatformBookerEmbed = useIsPlatformBookerEmbed();
   const { timeFormat, timezone } = useBookerTime();
 
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewSigned, setPreviewSigned] = useState(false);
+  const [previewResult, setPreviewResult] = useState("");
   const [responseVercelIdHeader] = useState<string | null>(null);
   const { t, i18n } = useLocale();
 
@@ -121,7 +125,23 @@ export const BookEventForm = ({
           setFormValues(values);
         }}
         form={bookingForm}
-        handleSubmit={onSubmit}
+        handleSubmit={() => {
+          // Local visual review only. The reserved address is never submitted by this preview.
+          if (
+            process.env.NODE_ENV === "development" &&
+            process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1" &&
+            !rescheduleUid &&
+            bookingForm.getValues("responses.email") === "consent-fixture@example.invalid"
+          ) {
+            if (previewSigned) {
+              setPreviewResult("Prueba: este paciente ya firmó; no se ha creado una cita real.");
+            } else {
+              setPreviewOpen(true);
+            }
+            return;
+          }
+          onSubmit();
+        }}
         noValidate>
         <BookingFields
           isDynamicGroupBooking={!!(username && username.indexOf("+") > -1)}
@@ -256,6 +276,17 @@ export const BookEventForm = ({
           </Button>
         </div>
       </Form>
+      {previewResult && <p className="text-subtle mt-3 text-sm" role="status">{previewResult}</p>}
+      {previewOpen && (
+        <FirstVisitConsentPreview
+          onClose={() => setPreviewOpen(false)}
+          onSigned={() => {
+            setPreviewOpen(false);
+            setPreviewSigned(true);
+            setPreviewResult("Prueba: firma registrada en la simulación; no se ha creado una cita real.");
+          }}
+        />
+      )}
     </div>
   );
 };
