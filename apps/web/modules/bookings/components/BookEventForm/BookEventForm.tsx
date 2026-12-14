@@ -20,7 +20,7 @@ import { useMemo, useState } from "react";
 import type { FieldError } from "react-hook-form";
 import type { IUseBookingErrors, IUseBookingLoadingStates } from "../../hooks/useBookings";
 import { BookingFields } from "./BookingFields";
-import { FirstVisitConsentPreview } from "./FirstVisitConsentPreview";
+import { firstVisitCopy, FirstVisitConsentPreview } from "./FirstVisitConsentPreview";
 import { FormSkeleton } from "./Skeleton";
 
 type BookEventFormProps = {
@@ -134,7 +134,7 @@ export const BookEventForm = ({
             bookingForm.getValues("responses.email") === "consent-fixture@example.invalid"
           ) {
             if (previewSigned) {
-              setPreviewResult("Prueba: este paciente ya firmó; no se ha creado una cita real.");
+              setPreviewResult(firstVisitCopy(i18n.language).repeat);
             } else {
               setPreviewOpen(true);
             }
@@ -279,11 +279,12 @@ export const BookEventForm = ({
       {previewResult && <p className="text-subtle mt-3 text-sm" role="status">{previewResult}</p>}
       {previewOpen && (
         <FirstVisitConsentPreview
+          locale={i18n.language}
           onClose={() => setPreviewOpen(false)}
           onSigned={() => {
             setPreviewOpen(false);
             setPreviewSigned(true);
-            setPreviewResult("Prueba: firma registrada en la simulación; no se ha creado una cita real.");
+            setPreviewResult(firstVisitCopy(i18n.language).complete);
           }}
         />
       )}
