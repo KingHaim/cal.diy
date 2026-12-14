@@ -3,10 +3,10 @@
 const { createServer } = require("node:http");
 const { randomBytes, timingSafeEqual } = require("node:crypto");
 
-async function createPrivateConsentBridge({ archivePort, version, requestCode }) {
+async function createPrivateConsentBridge({ archivePort, version, requestCode, archiveInClinicalInbox }) {
   if (!Number.isInteger(archivePort) || archivePort < 1 || archivePort > 65535 ||
       typeof version !== "string" || !/^fixture-[a-z0-9-]+$/.test(version) ||
-      typeof requestCode !== "function") throw new Error("Missing isolated fixture configuration");
+      typeof requestCode !== "function" || (archiveInClinicalInbox !== undefined && typeof archiveInClinicalInbox !== "function")) throw new Error("Missing isolated fixture configuration");
   const secret = randomBytes(32).toString("base64url");
   let ticket, signerSession, busy = false;
   const archive = async (action, body, session) => {
@@ -64,6 +64,7 @@ async function createPrivateConsentBridge({ archivePort, version, requestCode })
           data.accepted===true && ["es","fr","en"].includes(data.language) && Array.isArray(data.ink)) {
         const saved=await archive("consent",{accepted:true,ink:data.ink,language:data.language,version},signerSession);
         if (saved.archived!==true) throw new Error("Missing archive evidence");
+        if (archiveInClinicalInbox) await archiveInClinicalInbox();
         const booked=await archive("confirm",{version},signerSession);
         if (typeof booked.reservation!=="string" || !/^[0-9a-f]{32}$/.test(booked.reservation)) throw new Error("Missing fixture booking");
         return reply(200,{reservation:booked.reservation});
