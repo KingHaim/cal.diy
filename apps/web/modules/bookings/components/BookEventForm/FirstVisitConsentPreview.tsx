@@ -18,8 +18,51 @@ export function firstVisitCopy(locale?: string) {
 type Point = { x: number; y: number };
 export type FixtureSignature = { language: keyof typeof consentCopy; accepted: true; ink: ([number, number] | null)[] };
 
-export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClose: () => void; onSigned: (signature: FixtureSignature) => void; locale?: string }) {
+export type FixtureVerification = {
+  requestCode: () => Promise<void>;
+  verifyCode: (code: string) => Promise<void>;
+};
+
+const verificationCopy = {
+  es: { title: "Verificar código de prueba", send: "Pedir código de prueba", code: "Código de prueba",
+        verify: "Verificar", error: "No se pudo completar este paso. Revisa el código o vuelve a intentarlo." },
+  en: { title: "Verify test code", send: "Request test code", code: "Test code",
+        verify: "Verify", error: "This step could not be completed. Check the code or try again." },
+  fr: { title: "Vérifier le code de test", send: "Demander un code de test", code: "Code de test",
+        verify: "Vérifier", error: "Cette étape a échoué. Vérifiez le code ou réessayez." },
+};
+
+export function FirstVisitConsentPreview({ onClose, onSigned, locale, verification }: {
+  onClose: () => void;
+  onSigned: (signature: FixtureSignature) => void | Promise<void>;
+  locale?: string;
+  verification?: FixtureVerification;
+}) {
+  const language = firstVisitLanguage(locale);
   const copy = firstVisitCopy(locale);
+  const verifyText = verificationCopy[language];
+  const [verified, setVerified] = useState(!verification);
+  const [requested, setRequested] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const [failed, setFailed] = useState(false);
+
+  async function run(action: () => void | Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await action();
+    } catch {
+      setFailed(true);
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
   const canvas = useRef<HTMLCanvasElement>(null);
   const readingArea = useRef<HTMLDivElement>(null);
   const stroke = useRef<{ id: number; point: Point; started?: boolean } | null>(null);
@@ -88,8 +131,47 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClos
     setInk(false);
   }
 
+  if (verification && !verified) {
+    return (
+      <Dialog key="verification-fixture" open onOpenChange={(open) => { if (!open && !pending.current) onClose(); }}>
+        <DialogContent title={verifyText.title} description={copy.warning} enableOverflow>
+          {requested && (
+            <label>
+              {verifyText.code}
+              <input
+                data-testid="fixture-consent-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.currentTarget.value)}
+              />
+            </label>
+          )}
+          {failed && <p role="alert">{verifyText.error}</p>}
+          <DialogFooter noSticky>
+            <Button type="button" color="minimal" disabled={busy} onClick={onClose}>{copy.back}</Button>
+            {!requested ? (
+              <Button type="button" data-testid="fixture-consent-request-code" disabled={busy} onClick={() =>
+                run(async () => { await verification.requestCode(); setRequested(true); })
+              }>{verifyText.send}</Button>
+            ) : (
+              <Button type="button" data-testid="fixture-consent-verify-code" disabled={busy || !/^\d{6}$/.test(code)}
+                onClick={() => run(async () => {
+                  await verification.verifyCode(code);
+                  setCode("");
+                  setVerified(true);
+                })}>{verifyText.verify}</Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog open onOpenChange={(open) => { if (!open && !pending.current) onClose(); }}>
       <DialogContent
         title={copy.title}
         description={copy.description}
@@ -139,10 +221,14 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClos
             </label>
           </div>
         )}
+        {failed && <p role="alert">{verifyText.error}</p>}
         <DialogFooter noSticky>
-          <Button type="button" color="minimal" onClick={onClose}>{copy.back}</Button>
+          <Button type="button" color="minimal" disabled={busy} onClick={onClose}>{copy.back}</Button>
           {signed ? (
-            <Button type="button" color="primary" onClick={() => onSigned(signed)}>{copy.confirm}</Button>
+            <Button type="button" color="primary" disabled={busy} onClick={() => {
+              if (verification) void run(() => onSigned(signed));
+              else onSigned(signed);
+            }}>{copy.confirm}</Button>
           ) : (
             <Button type="button" color="primary" disabled={!read || !ink || !accepted} onClick={() => {
               if (read && ink && accepted) {
