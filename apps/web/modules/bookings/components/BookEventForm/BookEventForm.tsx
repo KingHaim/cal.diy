@@ -20,12 +20,15 @@ import { useMemo, useState } from "react";
 import type { FieldError } from "react-hook-form";
 import type { IUseBookingErrors, IUseBookingLoadingStates } from "../../hooks/useBookings";
 import { BookingFields } from "./BookingFields";
+import type { FixtureSignature } from "./FirstVisitConsentPreview";
 import { firstVisitCopy, FirstVisitConsentPreview } from "./FirstVisitConsentPreview";
 import { FormSkeleton } from "./Skeleton";
 
 type BookEventFormProps = {
   onCancel?: () => void;
   onSubmit: () => void;
+  /** Optional local-only hook for an isolated consent archive test. */
+  onFixtureConfirm?: (signature: FixtureSignature) => void;
   errorRef: React.RefObject<HTMLDivElement>;
   errors: UseBookingFormReturnType["errors"] & IUseBookingErrors;
   loadingStates: IUseBookingLoadingStates;
@@ -48,6 +51,7 @@ export const BookEventForm = ({
   onCancel,
   eventQuery,
   onSubmit,
+  onFixtureConfirm,
   errorRef,
   errors,
   loadingStates,
@@ -281,7 +285,10 @@ export const BookEventForm = ({
         <FirstVisitConsentPreview
           locale={i18n.language}
           onClose={() => setPreviewOpen(false)}
-          onSigned={() => {
+          onSigned={(signature) => {
+            if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1") {
+              onFixtureConfirm?.(signature);
+            }
             setPreviewOpen(false);
             setPreviewSigned(true);
             setPreviewResult(firstVisitCopy(i18n.language).complete);
