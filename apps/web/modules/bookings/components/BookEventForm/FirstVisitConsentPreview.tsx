@@ -16,16 +16,21 @@ export function firstVisitCopy(locale?: string) {
 }
 
 type Point = { x: number; y: number };
+export type FixtureSignature = { language: keyof typeof consentCopy; accepted: true; ink: ([number, number] | null)[] };
 
-export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClose: () => void; onSigned: () => void; locale?: string }) {
+export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClose: () => void; onSigned: (signature: FixtureSignature) => void; locale?: string }) {
   const copy = firstVisitCopy(locale);
   const canvas = useRef<HTMLCanvasElement>(null);
   const readingArea = useRef<HTMLDivElement>(null);
-  const stroke = useRef<{ id: number; point: Point } | null>(null);
+  const stroke = useRef<{ id: number; point: Point; started?: boolean } | null>(null);
   const [read, setRead] = useState(false);
   const [ink, setInk] = useState(false);
   const [accepted, setAccepted] = useState(false);
-  const [signed, setSigned] = useState(false);
+  const [signed, setSigned] = useState<FixtureSignature | null>(null);
+  const lines = useRef<([number, number] | null)[]>([]);
+  function normalized(p: Point, node: HTMLCanvasElement): [number, number] {
+    return [p.x / node.width, p.y / node.height].map(v => Math.round(Math.min(1, Math.max(0, v)) * 100)) as [number, number];
+  }
 
   function checkEnd(node: HTMLDivElement) {
     if (node.scrollTop + node.clientHeight >= node.scrollHeight - 2) setRead(true);
@@ -50,6 +55,10 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClos
     const context = e.currentTarget.getContext("2d");
     if (!context || active?.id !== e.pointerId) return;
     const next = point(e);
+    if (lines.current.length >= 490) return;
+    const from = normalized(active.point, e.currentTarget);
+    const to = normalized(next, e.currentTarget);
+    if (from[0] === to[0] && from[1] === to[1]) return;
     if (next.x === active.point.x && next.y === active.point.y) return;
     context.strokeStyle = getComputedStyle(e.currentTarget).color;
     context.lineWidth = 3;
@@ -58,7 +67,12 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClos
     context.moveTo(active.point.x, active.point.y);
     context.lineTo(next.x, next.y);
     context.stroke();
-    stroke.current = { id: e.pointerId, point: next };
+    if (!active.started) {
+      if (lines.current.length) lines.current.push(null);
+      lines.current.push(from);
+    }
+    lines.current.push(to);
+    stroke.current = { id: e.pointerId, point: next, started: true };
     setInk(true);
   }
 
@@ -70,6 +84,7 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClos
     const node = canvas.current;
     if (node) node.getContext("2d")?.clearRect(0, 0, node.width, node.height);
     stroke.current = null;
+    lines.current = [];
     setInk(false);
   }
 
@@ -127,10 +142,13 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale }: { onClos
         <DialogFooter noSticky>
           <Button type="button" color="minimal" onClick={onClose}>{copy.back}</Button>
           {signed ? (
-            <Button type="button" color="primary" onClick={onSigned}>{copy.confirm}</Button>
+            <Button type="button" color="primary" onClick={() => onSigned(signed)}>{copy.confirm}</Button>
           ) : (
             <Button type="button" color="primary" disabled={!read || !ink || !accepted} onClick={() => {
-              if (read && ink && accepted) { clear(); setSigned(true); }
+              if (read && ink && accepted) {
+                setSigned({ language: firstVisitLanguage(locale), accepted: true, ink: lines.current.slice() });
+                clear();
+              }
             }}>{copy.sign}</Button>
           )}
         </DialogFooter>
