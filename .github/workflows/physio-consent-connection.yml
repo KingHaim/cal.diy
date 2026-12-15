@@ -1,0 +1,23 @@
+name: Private Physio consent connection
+on:
+  push:
+    branches: [feature/first-visit-consent-staging]
+    paths:
+      - '.github/workflows/physio-consent-connection.yml'
+      - 'scripts/verify-physio-consent-connection.mjs'
+      - 'scripts/test-physio-consent-connection.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  no-data-connection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/test-physio-consent-connection.mjs
