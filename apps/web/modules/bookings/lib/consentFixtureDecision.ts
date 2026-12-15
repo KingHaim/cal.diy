@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 type FixtureConfig = {
   nodeEnv?: string;
@@ -72,4 +72,29 @@ export function consentFixtureDecision(
   return expected && supplied.length === expected.length && timingSafeEqual(expected, supplied)
     ? "ready"
     : "signature_required";
+}
+
+/** Call only after consentFixtureDecision returns "ready". */
+export function verifiedFixtureBookingKey(config: FixtureConfig, ticket: string | string[] | undefined) {
+  if (typeof ticket !== "string") throw new Error("Missing verified consent receipt");
+  const [draftRef] = ticket.split(".");
+  if (!draftRef) throw new Error("Missing verified consent draft");
+  return "consent-fixture:" + createHash("sha256")
+    .update(JSON.stringify([config.eventTypeId, draftRef])).digest("hex");
+}
+
+export async function saveFixtureBookingOnce<Saved, Created>(
+  lookup: () => Promise<Saved | null>,
+  append: () => Promise<Created>
+): Promise<Saved | Created> {
+  const prior = await lookup();
+  if (prior) return prior;
+  try {
+    return await append();
+  } catch (error) {
+    // The unique booking key arbitrates concurrent requests across processes.
+    const committed = await lookup();
+    if (committed) return committed;
+    throw error;
+  }
 }

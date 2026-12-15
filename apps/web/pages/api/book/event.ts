@@ -15,7 +15,7 @@ import { prisma } from "@calcom/prisma";
 import { CreationSource } from "@calcom/prisma/enums";
 import type { NextApiRequest } from "next";
 
-import { consentFixtureDecision } from "../../../modules/bookings/lib/consentFixtureDecision";
+import { consentFixtureDecision, saveFixtureBookingOnce, verifiedFixtureBookingKey } from "../../../modules/bookings/lib/consentFixtureDecision";
 
 async function handler(req: NextApiRequest & { userId?: number; traceContext: TraceContext }) {
   const userIp = getIP(req);
@@ -43,16 +43,14 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
   });
 
   // Test-only seam: disabled for every deployed build and every real patient.
-  const consentFixture = consentFixtureDecision(
-    {
-      nodeEnv: process.env.NODE_ENV,
-      enabled: process.env.FIRST_VISIT_CONSENT_FIXTURE,
-      eventTypeId: process.env.FIRST_VISIT_CONSENT_FIXTURE_EVENT_TYPE_ID,
-      secret: process.env.FIRST_VISIT_CONSENT_FIXTURE_RECEIPT_KEY,
-    },
-    req.body,
-    req.headers["x-first-visit-consent-fixture"]
-  );
+  const config = {
+    nodeEnv: process.env.NODE_ENV,
+    enabled: process.env.FIRST_VISIT_CONSENT_FIXTURE,
+    eventTypeId: process.env.FIRST_VISIT_CONSENT_FIXTURE_EVENT_TYPE_ID,
+    secret: process.env.FIRST_VISIT_CONSENT_FIXTURE_RECEIPT_KEY,
+  };
+  const receipt = req.headers["x-first-visit-consent-fixture"];
+  const consentFixture = consentFixtureDecision(config, req.body, receipt);
   if (consentFixture === "signature_required") {
     throw new HttpError({ statusCode: 409, message: "first_visit_signature_required" });
   }
@@ -65,17 +63,32 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
   };
 
   const regularBookingService = getRegularBookingService();
-  const booking = await regularBookingService.createBooking({
+  const fixtureBookingKey = consentFixture === "ready" ? verifiedFixtureBookingKey(config, receipt) : undefined;
+  const create = () => regularBookingService.createBooking({
     bookingData: req.body,
     bookingMeta: {
       userId: session?.user?.id || -1,
       hostname: req.headers.host || "",
       forcedSlug: req.headers["x-cal-force-slug"] as string | undefined,
       traceContext: req.traceContext,
+      fixtureBookingKey,
     },
   });
+  if (!fixtureBookingKey) return create();
 
-  return booking;
+  // A replay of this synthetic request returns only the summary needed for the confirmation page.
+  return saveFixtureBookingOnce(async () => {
+    const saved = await prisma.booking.findUnique({
+      where: { idempotencyKey: fixtureBookingKey },
+      select: { id: true, uid: true, eventTypeId: true, startTime: true, endTime: true, status: true },
+    });
+    if (saved && (
+      saved.eventTypeId !== req.body.eventTypeId ||
+      saved.startTime.getTime() !== Date.parse(req.body.start) ||
+      saved.endTime.getTime() !== Date.parse(req.body.end)
+    )) throw new HttpError({ statusCode: 409, message: "consent_fixture_booking_mismatch" });
+    return saved;
+  }, create);
 }
 
 export default defaultResponder(handler, "/api/book/event");
