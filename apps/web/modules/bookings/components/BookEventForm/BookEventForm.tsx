@@ -20,6 +20,8 @@ import { useMemo, useState } from "react";
 import type { FieldError } from "react-hook-form";
 import type { IUseBookingErrors, IUseBookingLoadingStates } from "../../hooks/useBookings";
 import { browserConsentFixture } from "../../lib/browserConsentFixture";
+import { isFirstVisitConsentStagingClient } from "../../lib/firstVisitConsentStaging";
+import { createStagingConsentTransport } from "../../lib/stagingConsentTransport";
 import { BookingFields } from "./BookingFields";
 import type { FixtureSignature, FixtureVerification } from "./FirstVisitConsentPreview";
 import { firstVisitCopy, FirstVisitConsentPreview } from "./FirstVisitConsentPreview";
@@ -81,6 +83,7 @@ export const BookEventForm = ({
   const bookingData = useBookerStoreContext((state) => state.bookingData);
   const rescheduleUid = useBookerStoreContext((state) => state.rescheduleUid);
   const username = useBookerStoreContext((state) => state.username);
+  const eventId = useBookerStoreContext((state) => state.eventId);
   const isPlatformBookerEmbed = useIsPlatformBookerEmbed();
   const { timeFormat, timezone } = useBookerTime();
 
@@ -123,9 +126,31 @@ export const BookEventForm = ({
   const isConsentPreview = process.env.NODE_ENV === "development" &&
     process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1" &&
     !rescheduleUid && bookingForm.getValues("responses.email") === "consent-fixture@example.invalid";
+  const isConsentStaging = isFirstVisitConsentStagingClient() && !rescheduleUid;
   const activeFixtureTransport = fixtureTransport ?? (
     isConsentPreview && process.env.NEXT_PUBLIC_FIRST_VISIT_PREVIEW_TRANSPORT === "1"
-      ? browserConsentFixture : undefined
+      ? browserConsentFixture
+      : isConsentStaging
+        ? createStagingConsentTransport(() => {
+            const values = bookingForm.getValues();
+            const start = timeslot || "";
+            const nameValue = values.responses?.name;
+            const name = typeof nameValue === "string"
+              ? nameValue
+              : nameValue && typeof nameValue === "object"
+                ? `${"firstName" in nameValue ? nameValue.firstName || "" : ""} ${"lastName" in nameValue ? nameValue.lastName || "" : ""}`.trim()
+                : "";
+            return {
+              eventTypeId: Number(eventId || 0),
+              start,
+              end: start ? new Date(Date.parse(start) + 60 * 60 * 1000).toISOString() : undefined,
+              responses: {
+                email: String(values.responses?.email || ""),
+                name,
+              },
+            };
+          })
+        : undefined
   );
 
   return (
@@ -150,6 +175,15 @@ export const BookEventForm = ({
           ) {
             if (previewSigned) {
               setPreviewResult(firstVisitCopy(i18n.language).repeat);
+            } else {
+              setPreviewOpen(true);
+            }
+            return;
+          }
+          // Private staging: open the read-and-sign modal before creating the booking.
+          if (isConsentStaging) {
+            if (previewSigned) {
+              onSubmit();
             } else {
               setPreviewOpen(true);
             }
@@ -292,10 +326,14 @@ export const BookEventForm = ({
         </div>
       </Form>
       {previewResult && <p className="text-subtle mt-3 text-sm" role="status">{previewResult}</p>}
-      {previewOpen && isConsentPreview && (
+      {previewOpen && (isConsentPreview || isConsentStaging) && (
         <FirstVisitConsentPreview
           key={activeFixtureTransport ? "verified-fixture" : "visual-fixture"}
-          verification={activeFixtureTransport}
+          verification={
+            isConsentPreview || process.env.NEXT_PUBLIC_CONSENT_STAGING_VERIFY === "1"
+              ? activeFixtureTransport
+              : undefined
+          }
           locale={i18n.language}
           onClose={() => setPreviewOpen(false)}
           onSigned={(signature) => {
@@ -303,8 +341,12 @@ export const BookEventForm = ({
               setPreviewOpen(false);
               setPreviewSigned(true);
               setPreviewResult(firstVisitCopy(i18n.language).complete);
+              if (isConsentStaging) onSubmit();
             };
             if (activeFixtureTransport) {
+              if (isConsentStaging) {
+                return activeFixtureTransport.archiveAndConfirm(signature).then(done);
+              }
               if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW !== "1") {
                 return Promise.reject(new Error("Fixture transport disabled"));
               }

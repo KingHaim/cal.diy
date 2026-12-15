@@ -16,6 +16,10 @@ import { CreationSource } from "@calcom/prisma/enums";
 import type { NextApiRequest } from "next";
 
 import { consentFixtureDecision, saveFixtureBookingOnce, verifiedFixtureBookingKey } from "../../../modules/bookings/lib/consentFixtureDecision";
+import {
+  stagingConsentDecision,
+  verifiedStagingBookingKey,
+} from "../../../modules/bookings/lib/firstVisitConsentStaging";
 
 async function handler(req: NextApiRequest & { userId?: number; traceContext: TraceContext }) {
   const userIp = getIP(req);
@@ -55,6 +59,19 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
     throw new HttpError({ statusCode: 409, message: "first_visit_signature_required" });
   }
 
+  // Private staging only — blocked when NEXT_PUBLIC_WEBAPP_URL is the live booking host.
+  const stagingConfig = {
+    enabled: process.env.FIRST_VISIT_CONSENT_STAGING,
+    webappUrl: process.env.NEXT_PUBLIC_WEBAPP_URL,
+    secret: process.env.FIRST_VISIT_CONSENT_STAGING_RECEIPT_KEY,
+    eventTypeId: process.env.FIRST_VISIT_CONSENT_STAGING_EVENT_TYPE_ID,
+  };
+  const stagingReceipt = req.headers["x-first-visit-consent-staging"];
+  const stagingConsent = stagingConsentDecision(stagingConfig, req.body, stagingReceipt);
+  if (stagingConsent === "signature_required") {
+    throw new HttpError({ statusCode: 409, message: "first_visit_signature_required" });
+  }
+
   const session = await getServerSession({ req });
   /* To mimic API behavior and comply with types */
   req.body = {
@@ -64,6 +81,9 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
 
   const regularBookingService = getRegularBookingService();
   const fixtureBookingKey = consentFixture === "ready" ? verifiedFixtureBookingKey(config, receipt) : undefined;
+  const stagingBookingKey = stagingConsent === "ready" && typeof stagingReceipt === "string"
+    ? verifiedStagingBookingKey(stagingReceipt)
+    : undefined;
   const create = () => regularBookingService.createBooking({
     bookingData: req.body,
     bookingMeta: {
@@ -71,15 +91,16 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
       hostname: req.headers.host || "",
       forcedSlug: req.headers["x-cal-force-slug"] as string | undefined,
       traceContext: req.traceContext,
-      fixtureBookingKey,
+      fixtureBookingKey: fixtureBookingKey || stagingBookingKey,
     },
   });
-  if (!fixtureBookingKey) return create();
+  const bookingKey = fixtureBookingKey || stagingBookingKey;
+  if (!bookingKey) return create();
 
-  // A replay of this synthetic request returns only the summary needed for the confirmation page.
+  // A replay of this synthetic/staging request returns only the summary needed for the confirmation page.
   return saveFixtureBookingOnce(async () => {
     const saved = await prisma.booking.findUnique({
-      where: { idempotencyKey: fixtureBookingKey },
+      where: { idempotencyKey: bookingKey },
       select: { id: true, uid: true, eventTypeId: true, startTime: true, endTime: true, status: true },
     });
     if (saved && (
