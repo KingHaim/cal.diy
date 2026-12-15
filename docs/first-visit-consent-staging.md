@@ -26,6 +26,8 @@ See `docs/consent-booking-staging.md` in physio-app. Mount only with `BOOKING_CO
 
 Private booking staging is a separate service (`caldiy-staging`) on the `opencalendar` project `staging` environment — never the production `caldiy` service / `book.haimphysio.com`.
 
+- Booking staging URL: `https://caldiy-staging-staging.up.railway.app`
 - Physio staging intake origin: `https://physio-staging-staging.up.railway.app`
 - Bake `NEXT_PUBLIC_FIRST_VISIT_CONSENT_STAGING=1` into the Docker build (Dockerfile ARG/ENV).
 - Point `CONSENT_GUEST_INTAKE_ORIGIN` at that Physio URL; share `CONSENT_GUEST_INTAKE_TOKEN` with Physio `BOOKING_CONSENT_SERVICE_TOKEN`.
+- Own Postgres in staging (`Postgres-NBxY`); empty schema via `prisma migrate deploy` on boot.
