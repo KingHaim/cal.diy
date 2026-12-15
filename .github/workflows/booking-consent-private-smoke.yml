@@ -65,7 +65,17 @@ jobs:
           node-version: '20'
       - name: Enable the repository Yarn version
         run: corepack enable
-      - uses: ./.github/actions/yarn-install
+      - name: Restore dependency downloads only
+        uses: actions/cache@v4
+        with:
+          path: .yarn/cache
+          key: consent-browser-downloads-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+      - name: Install dependencies without reusing compiled build files
+        env:
+          YARN_NM_MODE: classic
+          HUSKY: '0'
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'false'
+        run: yarn install --inline-builds
       - name: Prepare disposable schema and browser
         run: |
           set -euo pipefail

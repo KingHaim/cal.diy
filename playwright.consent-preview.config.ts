@@ -23,7 +23,7 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: "yarn workspace @calcom/web copy-app-store-static && yarn workspace @calcom/web exec next dev --webpack -p 3000 --hostname 127.0.0.1",
+    command: "yarn workspace @calcom/web dev -p 3000 --hostname 127.0.0.1",
     url: url + "/auth/login",
     timeout: 240_000,
     reuseExistingServer: false,
