@@ -14,7 +14,13 @@ export default defineConfig({
     baseURL: url,
     locale: "en-US",
     timezoneId: "Europe/London",
-    storageState: {cookies: [], origins: []},
+    storageState: {
+      cookies: [{
+        name: "calcom-timezone-dialog", value: "1", domain: "localhost", path: "/",
+        expires: -1, httpOnly: false, secure: false, sameSite: "Lax",
+      }],
+      origins: [],
+    },
   },
   webServer: {
     command: "yarn workspace @calcom/web dev -p 3000 --hostname 127.0.0.1",

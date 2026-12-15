@@ -8,6 +8,10 @@ on:
       - 'playwright.consent-preview.config.ts'
   workflow_dispatch:
 
+concurrency:
+  group: booking-consent-private-smoke
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
