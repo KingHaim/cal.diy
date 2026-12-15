@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FieldError } from "react-hook-form";
 import type { IUseBookingErrors, IUseBookingLoadingStates } from "../../hooks/useBookings";
+import { browserConsentFixture } from "../../lib/browserConsentFixture";
 import { BookingFields } from "./BookingFields";
 import type { FixtureSignature, FixtureVerification } from "./FirstVisitConsentPreview";
 import { firstVisitCopy, FirstVisitConsentPreview } from "./FirstVisitConsentPreview";
@@ -119,6 +120,13 @@ export const BookEventForm = ({
   }
 
   const watchedCfToken = bookingForm.watch("cfToken");
+  const isConsentPreview = process.env.NODE_ENV === "development" &&
+    process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1" &&
+    !rescheduleUid && bookingForm.getValues("responses.email") === "consent-fixture@example.invalid";
+  const activeFixtureTransport = fixtureTransport ?? (
+    isConsentPreview && process.env.NEXT_PUBLIC_FIRST_VISIT_PREVIEW_TRANSPORT === "1"
+      ? browserConsentFixture : undefined
+  );
 
   return (
     <div className="flex flex-col h-full">
@@ -284,10 +292,10 @@ export const BookEventForm = ({
         </div>
       </Form>
       {previewResult && <p className="text-subtle mt-3 text-sm" role="status">{previewResult}</p>}
-      {previewOpen && (
+      {previewOpen && isConsentPreview && (
         <FirstVisitConsentPreview
-          key={fixtureTransport ? "verified-fixture" : "visual-fixture"}
-          verification={fixtureTransport}
+          key={activeFixtureTransport ? "verified-fixture" : "visual-fixture"}
+          verification={activeFixtureTransport}
           locale={i18n.language}
           onClose={() => setPreviewOpen(false)}
           onSigned={(signature) => {
@@ -296,11 +304,11 @@ export const BookEventForm = ({
               setPreviewSigned(true);
               setPreviewResult(firstVisitCopy(i18n.language).complete);
             };
-            if (fixtureTransport) {
+            if (activeFixtureTransport) {
               if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW !== "1") {
                 return Promise.reject(new Error("Fixture transport disabled"));
               }
-              return fixtureTransport.archiveAndConfirm(signature).then(done);
+              return activeFixtureTransport.archiveAndConfirm(signature).then(done);
             }
             if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1") {
               onFixtureConfirm?.(signature);

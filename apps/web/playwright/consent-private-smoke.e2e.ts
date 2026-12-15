@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect } from "@playwright/test";
 import { test } from "./lib/fixtures";
 import { selectFirstAvailableTimeSlotNextMonth } from "./lib/testUtils";
@@ -27,6 +28,20 @@ test("the complete Booking app opens the synthetic signature modal without stori
     await page.locator('[name="name"]').fill("Synthetic Guest");
     await page.locator('[name="email"]').fill("consent-fixture@example.invalid");
     await page.getByTestId("confirm-book-button").click();
+    const mailbox = process.env.CONSENT_SMOKE_MAILBOX;
+    if (mailbox) {
+      await page.getByTestId("fixture-consent-request-code").click();
+      const codeField=page.getByTestId("fixture-consent-code");
+      await expect(codeField).toBeVisible();
+      const value=readFileSync(mailbox,"utf8");
+      const wrong=value==="123456" ? "654321" : "123456";
+      await codeField.fill(wrong);
+      await page.getByTestId("fixture-consent-verify-code").click();
+      await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+      await expect(page.getByTestId("first-visit-consent-canvas")).toBeHidden();
+      await codeField.fill(value);
+      await page.getByTestId("fixture-consent-verify-code").click();
+    }
     const document = page.getByTestId("first-visit-consent-document");
     const signature = page.getByTestId("first-visit-consent-canvas");
     await expect(document).toBeVisible();
@@ -47,7 +62,14 @@ test("the complete Booking app opens the synthetic signature modal without stori
     await modal.getByRole("checkbox").check();
     await modal.getByRole("button", {name: /sign.*consent/i}).click();
     await expect(modal.getByRole("status")).toContainText(/not confirmed yet/i);
-    await modal.getByRole("button", {name: /confirm.*booking/i}).click();
+    const confirm=modal.getByRole("button", {name: /confirm.*booking/i});
+    await confirm.click();
+    if (mailbox) {
+      await expect(modal.getByRole("alert")).toBeVisible();
+      await expect(modal).toBeVisible();
+      expect(await count()).toBe(0);
+      await confirm.click();
+    }
     await expect(modal).toBeHidden();
     expect(reservationRequests).toBe(0);
     expect(await count()).toBe(0);

@@ -6,6 +6,9 @@ on:
       - '.github/workflows/booking-consent-private-smoke.yml'
       - 'apps/web/playwright/consent-private-smoke.e2e.ts'
       - 'playwright.consent-preview.config.ts'
+      - 'apps/web/pages/api/book/private-consent-preview.ts'
+      - 'apps/web/modules/bookings/lib/browserConsentFixture.ts'
+      - 'scripts/run-consent-browser-smoke-bridge.cjs'
   workflow_dispatch:
 
 concurrency:
@@ -50,6 +53,7 @@ jobs:
       TASKER_ENABLE_EMAILS: 'false'
       NEXT_PUBLIC_IS_E2E: '1'
       NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW: '1'
+      NEXT_PUBLIC_FIRST_VISIT_PREVIEW_TRANSPORT: '1'
       CONSENT_PRIVATE_BROWSER_SMOKE: '1'
       PLAYWRIGHT_HEADLESS: '1'
     steps:
@@ -71,4 +75,15 @@ jobs:
           yarn prisma db push --skip-generate
           yarn playwright install chromium --with-deps
       - name: Open real Booking page and complete the visual test consent
-        run: yarn playwright test --config playwright.consent-preview.config.ts
+        run: |
+          set -euo pipefail
+          export CONSENT_PREVIEW_BRIDGE_PORT=8129
+          export CONSENT_PREVIEW_BRIDGE_SECRET="$(node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64url"))')"
+          echo "::add-mask::$CONSENT_PREVIEW_BRIDGE_SECRET"
+          temporary="$(mktemp -d)"
+          export CONSENT_SMOKE_MAILBOX="$temporary/local-code"
+          node scripts/run-consent-browser-smoke-bridge.cjs &
+          bridge=$!
+          trap 'kill "$bridge" 2>/dev/null || true; rm -rf -- "$temporary"' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:8129/ready >/dev/null
+          yarn playwright test --config playwright.consent-preview.config.ts
