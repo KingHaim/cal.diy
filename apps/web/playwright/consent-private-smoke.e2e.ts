@@ -11,6 +11,7 @@ test("the complete Booking app opens the synthetic signature modal without stori
   }
   const owner = await users.create({
     locale: "en",
+    userFeatureFlags: [],
     eventTypes: [{ title: "Synthetic consent session", slug: "consent-smoke", length: 60 }],
   });
   const event = owner.eventTypes.find((type) => type.slug === "consent-smoke");
