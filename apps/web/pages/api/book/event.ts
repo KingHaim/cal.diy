@@ -48,6 +48,7 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
       nodeEnv: process.env.NODE_ENV,
       enabled: process.env.FIRST_VISIT_CONSENT_FIXTURE,
       eventTypeId: process.env.FIRST_VISIT_CONSENT_FIXTURE_EVENT_TYPE_ID,
+      secret: process.env.FIRST_VISIT_CONSENT_FIXTURE_RECEIPT_KEY,
     },
     req.body,
     req.headers["x-first-visit-consent-fixture"]
