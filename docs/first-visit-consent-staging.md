@@ -21,3 +21,11 @@ Confirm → read/sign modal → server renders PDF → posts to Physio guest int
 ## Physio App
 
 See `docs/consent-booking-staging.md` in physio-app. Mount only with `BOOKING_CONSENT_STAGING=1` on an empty private database. Review PDFs at `/consent-review/` as the configured owner. Another clinician account must not open the document.
+
+## Railway (opencalendar / staging)
+
+Private booking staging is a separate service (`caldiy-staging`) on the `opencalendar` project `staging` environment — never the production `caldiy` service / `book.haimphysio.com`.
+
+- Physio staging intake origin: `https://physio-staging-staging.up.railway.app`
+- Bake `NEXT_PUBLIC_FIRST_VISIT_CONSENT_STAGING=1` into the Docker build (Dockerfile ARG/ENV).
+- Point `CONSENT_GUEST_INTAKE_ORIGIN` at that Physio URL; share `CONSENT_GUEST_INTAKE_TOKEN` with Physio `BOOKING_CONSENT_SERVICE_TOKEN`.
