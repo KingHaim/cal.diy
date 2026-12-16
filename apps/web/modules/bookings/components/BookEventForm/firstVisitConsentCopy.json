@@ -15,8 +15,8 @@
     "sign": "Firmar consentimiento de prueba",
     "confirm": "Confirmar reserva de prueba",
     "signed": "Firma de prueba completada. Todavía no has reservado.",
-    "complete": "Reserva simulada. No se ha creado una cita real.",
-    "repeat": "Prueba: ya firmaste para esta reserva simulada."
+    "complete": "Firma de prueba guardada. Confirmando la reserva…",
+    "repeat": "Prueba: ya firmaste para esta reserva."
   },
   "fr": {
     "title": "Comment se déroulent les séances de kinésithérapie à domicile.",
@@ -34,8 +34,8 @@
     "sign": "Signer le consentement de test",
     "confirm": "Confirmer la réservation de test",
     "signed": "Signature de test effectuée. La réservation n’est pas encore confirmée.",
-    "complete": "Réservation simulée. Aucun rendez-vous réel n’a été créé.",
-    "repeat": "Test : tu as déjà signé pour cette réservation simulée."
+    "complete": "Signature de test enregistrée. Confirmation de la réservation…",
+    "repeat": "Test : tu as déjà signé pour cette réservation."
   },
   "en": {
     "title": "What to expect from home physiotherapy sessions.",
@@ -53,7 +53,7 @@
     "sign": "Sign test consent",
     "confirm": "Confirm test booking",
     "signed": "Test signature complete. Your booking is not confirmed yet.",
-    "complete": "Simulated booking. No real appointment was created.",
-    "repeat": "Test: you have already signed for this simulated booking."
+    "complete": "Test signature saved. Confirming the booking…",
+    "repeat": "Test: you have already signed for this booking."
   }
 }

@@ -352,7 +352,10 @@ export const BookEventForm = ({
             };
             if (activeFixtureTransport) {
               if (isConsentStaging) {
-                return activeFixtureTransport.archiveAndConfirm(signature).then(done);
+                return activeFixtureTransport.archiveAndConfirm(signature).then(done, () => {
+                  setPreviewSigned(false);
+                  setPreviewResult(undefined);
+                });
               }
               if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW !== "1") {
                 return Promise.reject(new Error("Fixture transport disabled"));
