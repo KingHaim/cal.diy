@@ -1,3 +1,5 @@
+import nodeProcess from "node:process";
+
 /**
  * Server-only transport. This module does not mount a route or start a booking.
  * Use only after the backend has verified the signer and generated the exact PDF.
@@ -5,10 +7,10 @@
 type Input = { draftRef: string; version: string; pdf: Uint8Array };
 
 export async function submitGuestConsentPdf(input: Input): Promise<"pending" | "filed"> {
-  // Dynamic env reads — Next must not freeze these to empty build-time values.
-  const enabled = process.env["CONSENT_GUEST_INTAKE_ENABLED"];
-  const token = process.env["CONSENT_GUEST_INTAKE_TOKEN"] || "";
-  const endpoint = process.env["CONSENT_GUEST_INTAKE_ORIGIN"] || "";
+  // Read via node:process so Next cannot freeze these to empty build-time values.
+  const enabled = nodeProcess.env["CONSENT_GUEST_INTAKE_ENABLED"];
+  const token = nodeProcess.env["CONSENT_GUEST_INTAKE_TOKEN"] || "";
+  const endpoint = nodeProcess.env["CONSENT_GUEST_INTAKE_ORIGIN"] || "";
   if (typeof window !== "undefined" || enabled !== "1") {
     throw new Error("Guest consent intake disabled");
   }

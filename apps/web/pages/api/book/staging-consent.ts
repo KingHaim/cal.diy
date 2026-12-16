@@ -1,3 +1,4 @@
+import nodeProcess from "node:process";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { submitGuestConsentPdf } from "@calcom/features/bookings/lib/service/guestConsentIntake.server";
@@ -65,7 +66,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       drafts.set(key, { email: key, code, verified: false, expires: Date.now() + 10 * 60 * 1000 });
       // Staging may omit SMTP; code is only accepted from the same browser session flow when
       // CONSENT_STAGING_DELIVERY is unset. When allowlisted delivery is on, require mailbox match.
-      if (process.env.CONSENT_STAGING_DELIVERY === "allowlisted-test") {
+      if (nodeProcess.env.CONSENT_STAGING_DELIVERY === "allowlisted-test") {
         const { deliverConsentVerificationInStaging } = await import(
           "@calcom/features/bookings/lib/service/consentVerificationDelivery.server"
         );
@@ -99,7 +100,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
       const draft = drafts.get(booking.responses.email);
       // Require verify when delivery is configured; otherwise treat staging operator as verified.
-      if (process.env.CONSENT_STAGING_DELIVERY === "allowlisted-test" && !draft?.verified) {
+      if (nodeProcess.env.CONSENT_STAGING_DELIVERY === "allowlisted-test" && !draft?.verified) {
         return res.status(409).json({ error: "Consent step not completed" });
       }
 

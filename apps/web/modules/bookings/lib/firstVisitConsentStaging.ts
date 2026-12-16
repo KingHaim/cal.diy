@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual, randomBytes } from "node:crypto";
+import nodeProcess from "node:process";
 
 /** Live booking host — staging consent must never arm against this origin. */
 export const PRODUCTION_BOOKING_ORIGIN = "https://book.haimphysio.com";
@@ -26,9 +27,12 @@ export function stagingWebappBlocked(webappUrl?: string) {
   return !origin || origin === PRODUCTION_BOOKING_ORIGIN;
 }
 
-/** Read at call time so Docker/Railway runtime env is not frozen to build-time empties. */
+/**
+ * Read via node:process so Next/Turbopack cannot replace lookups with a
+ * build-time env object that omits Railway runtime flags.
+ */
 function runtimeEnv(name: string) {
-  return process.env[name];
+  return nodeProcess.env[name];
 }
 
 export function stagingConsentEnvConfig(): StagingConfig {
