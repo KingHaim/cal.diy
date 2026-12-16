@@ -5,11 +5,13 @@
 type Input = { draftRef: string; version: string; pdf: Uint8Array };
 
 export async function submitGuestConsentPdf(input: Input): Promise<"pending" | "filed"> {
-  if (typeof window !== "undefined" || process.env.CONSENT_GUEST_INTAKE_ENABLED !== "1") {
+  // Dynamic env reads — Next must not freeze these to empty build-time values.
+  const enabled = process.env["CONSENT_GUEST_INTAKE_ENABLED"];
+  const token = process.env["CONSENT_GUEST_INTAKE_TOKEN"] || "";
+  const endpoint = process.env["CONSENT_GUEST_INTAKE_ORIGIN"] || "";
+  if (typeof window !== "undefined" || enabled !== "1") {
     throw new Error("Guest consent intake disabled");
   }
-  const token = process.env.CONSENT_GUEST_INTAKE_TOKEN || "";
-  const endpoint = process.env.CONSENT_GUEST_INTAKE_ORIGIN || "";
   if (!/^[A-Za-z0-9_-]{43,128}$/.test(token) || !endpoint) throw new Error("Missing guest intake configuration");
   let url: URL;
   try {

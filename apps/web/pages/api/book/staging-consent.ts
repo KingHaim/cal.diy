@@ -6,6 +6,7 @@ import {
   authorizeStagingBooking,
   isFirstVisitConsentStaging,
   newStagingDraftRef,
+  stagingConsentEnvConfig,
   STAGING_CONSENT_VERSION,
 } from "../../../modules/bookings/lib/firstVisitConsentStaging";
 import { renderFirstVisitConsentPdf } from "../../../modules/bookings/lib/renderFirstVisitConsentPdf";
@@ -21,12 +22,7 @@ function object(input: unknown): input is Record<string, unknown> {
 }
 
 function stagingConfig() {
-  return {
-    enabled: process.env.FIRST_VISIT_CONSENT_STAGING,
-    webappUrl: process.env.NEXT_PUBLIC_WEBAPP_URL,
-    secret: process.env.FIRST_VISIT_CONSENT_STAGING_RECEIPT_KEY,
-    eventTypeId: process.env.FIRST_VISIT_CONSENT_STAGING_EVENT_TYPE_ID,
-  };
+  return stagingConsentEnvConfig();
 }
 
 function readBooking(payload: Record<string, unknown>) {

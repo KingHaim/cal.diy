@@ -26,11 +26,22 @@ export function stagingWebappBlocked(webappUrl?: string) {
   return !origin || origin === PRODUCTION_BOOKING_ORIGIN;
 }
 
+/** Read at call time so Docker/Railway runtime env is not frozen to build-time empties. */
+function runtimeEnv(name: string) {
+  return process.env[name];
+}
+
+export function stagingConsentEnvConfig(): StagingConfig {
+  return {
+    enabled: runtimeEnv("FIRST_VISIT_CONSENT_STAGING"),
+    webappUrl: runtimeEnv("NEXT_PUBLIC_WEBAPP_URL") || runtimeEnv("NEXTAUTH_URL"),
+    secret: runtimeEnv("FIRST_VISIT_CONSENT_STAGING_RECEIPT_KEY"),
+    eventTypeId: runtimeEnv("FIRST_VISIT_CONSENT_STAGING_EVENT_TYPE_ID"),
+  };
+}
+
 /** Server-side: private staging only, never the live booking site. */
-export function isFirstVisitConsentStaging(config: StagingConfig = {
-  enabled: process.env.FIRST_VISIT_CONSENT_STAGING,
-  webappUrl: process.env.NEXT_PUBLIC_WEBAPP_URL,
-}) {
+export function isFirstVisitConsentStaging(config: StagingConfig = stagingConsentEnvConfig()) {
   return config.enabled === "1" && !stagingWebappBlocked(config.webappUrl);
 }
 

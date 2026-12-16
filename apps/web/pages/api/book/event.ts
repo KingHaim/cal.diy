@@ -18,6 +18,7 @@ import type { NextApiRequest } from "next";
 import { consentFixtureDecision, saveFixtureBookingOnce, verifiedFixtureBookingKey } from "../../../modules/bookings/lib/consentFixtureDecision";
 import {
   stagingConsentDecision,
+  stagingConsentEnvConfig,
   verifiedStagingBookingKey,
 } from "../../../modules/bookings/lib/firstVisitConsentStaging";
 
@@ -60,12 +61,7 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
   }
 
   // Private staging only — blocked when NEXT_PUBLIC_WEBAPP_URL is the live booking host.
-  const stagingConfig = {
-    enabled: process.env.FIRST_VISIT_CONSENT_STAGING,
-    webappUrl: process.env.NEXT_PUBLIC_WEBAPP_URL,
-    secret: process.env.FIRST_VISIT_CONSENT_STAGING_RECEIPT_KEY,
-    eventTypeId: process.env.FIRST_VISIT_CONSENT_STAGING_EVENT_TYPE_ID,
-  };
+  const stagingConfig = stagingConsentEnvConfig();
   const stagingReceipt = req.headers["x-first-visit-consent-staging"];
   const stagingConsent = stagingConsentDecision(stagingConfig, req.body, stagingReceipt);
   if (stagingConsent === "signature_required") {
