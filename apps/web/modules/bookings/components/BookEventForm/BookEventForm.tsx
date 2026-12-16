@@ -134,18 +134,25 @@ export const BookEventForm = ({
         ? createStagingConsentTransport(() => {
             const values = bookingForm.getValues();
             const start = timeslot || "";
-            const nameValue = values.responses?.name;
+            const responses =
+              values.responses && typeof values.responses === "object"
+                ? (values.responses as {
+                    email?: unknown;
+                    name?: string | { firstName?: string; lastName?: string };
+                  })
+                : undefined;
+            const nameValue = responses?.name;
             const name = typeof nameValue === "string"
               ? nameValue
               : nameValue && typeof nameValue === "object"
-                ? `${"firstName" in nameValue ? nameValue.firstName || "" : ""} ${"lastName" in nameValue ? nameValue.lastName || "" : ""}`.trim()
+                ? `${nameValue.firstName || ""} ${nameValue.lastName || ""}`.trim()
                 : "";
             return {
               eventTypeId: Number(eventId || 0),
               start,
               end: start ? new Date(Date.parse(start) + 60 * 60 * 1000).toISOString() : undefined,
               responses: {
-                email: String(values.responses?.email || ""),
+                email: String(responses?.email || ""),
                 name,
               },
             };
