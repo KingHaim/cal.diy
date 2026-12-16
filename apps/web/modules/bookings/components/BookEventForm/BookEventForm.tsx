@@ -354,7 +354,7 @@ export const BookEventForm = ({
               if (isConsentStaging) {
                 return activeFixtureTransport.archiveAndConfirm(signature).then(done, () => {
                   setPreviewSigned(false);
-                  setPreviewResult(undefined);
+                  setPreviewResult("");
                 });
               }
               if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW !== "1") {
