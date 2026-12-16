@@ -11,7 +11,7 @@ import { useBookingSuccessRedirect } from "@calcom/features/bookings/lib/booking
 import { storeDecoyBooking } from "@calcom/features/bookings/lib/client/decoyBookingStore";
 import { createBooking } from "@calcom/features/bookings/lib/create-booking";
 import { createRecurringBooking } from "@calcom/features/bookings/lib/create-recurring-booking";
-import { takeStagingConsentReceipt } from "../../lib/stagingConsentReceipt";
+import { takeStagingConsentReceipt } from "../lib/stagingConsentReceipt";
 import type { GetBookingType } from "@calcom/features/bookings/lib/get-booking";
 import type { BookerEvent, BookingResponse } from "@calcom/features/bookings/types";
 import { getFullName } from "@calcom/features/form-builder/utils";
