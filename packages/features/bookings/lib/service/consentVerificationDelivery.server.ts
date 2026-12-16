@@ -39,7 +39,10 @@ export async function deliverConsentVerificationInStaging(message: Message): Pro
       subject: text.subject,
       text: text.lead + "\n\n" + message.draftCode + "\n\n" + text.ignore,
     });
-    if (!result.accepted?.some((address: string) => address.toLowerCase() === recipient.toLowerCase()) ||
+    const accepted = (result.accepted || []).map((address) =>
+      typeof address === "string" ? address : address.address
+    );
+    if (!accepted.some((address) => address.toLowerCase() === recipient.toLowerCase()) ||
         result.rejected?.length) throw new Error("SMTP did not accept the message");
   } catch {
     // Don't report addresses, codes, SMTP response, or credentials to a caller.
