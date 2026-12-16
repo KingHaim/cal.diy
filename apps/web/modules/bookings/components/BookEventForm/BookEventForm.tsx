@@ -150,7 +150,6 @@ export const BookEventForm = ({
             return {
               eventTypeId: Number(eventId || 0),
               start,
-              end: start ? new Date(Date.parse(start) + 60 * 60 * 1000).toISOString() : undefined,
               responses: {
                 email: String(responses?.email || ""),
                 name,

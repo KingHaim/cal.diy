@@ -56,22 +56,22 @@ export function isFirstVisitConsentStagingClient() {
 }
 
 function binding(config: StagingConfig, booking: StagingBooking, draftRef: string, expires: number) {
+  // Bind start only — end differs between the modal (unknown length) and /api/book/event (event duration).
   if (
     !config.secret || !/^[a-zA-Z0-9_-]{43,128}$/.test(config.secret) ||
     !/^[a-zA-Z0-9_-]{16,100}$/.test(draftRef) || !Number.isSafeInteger(expires) ||
-    typeof booking.start !== "string" || typeof booking.end !== "string" ||
+    typeof booking.start !== "string" ||
     typeof booking.eventTypeId !== "number"
   ) return;
   const start = Date.parse(booking.start);
-  const end = Date.parse(booking.end);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+  if (!Number.isFinite(start)) return;
   const email = booking.responses && typeof booking.responses === "object" &&
     "email" in booking.responses && typeof booking.responses.email === "string"
     ? booking.responses.email.trim().toLowerCase()
     : "";
   if (!email || !email.includes("@")) return;
   return createHmac("sha256", config.secret)
-    .update(JSON.stringify([STAGING_CONSENT_VERSION, booking.eventTypeId, email, start, end, draftRef, expires]))
+    .update(JSON.stringify([STAGING_CONSENT_VERSION, booking.eventTypeId, email, start, draftRef, expires]))
     .digest();
 }
 

@@ -105,7 +105,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
 
       const draftRef = newStagingDraftRef();
-      const end = booking.end || new Date(Date.parse(booking.start) + 60 * 60 * 1000).toISOString();
       const pdf = renderFirstVisitConsentPdf({
         language: signature.language as "es" | "en" | "fr",
         ink: signature.ink as ([number, number] | null)[],
@@ -120,7 +119,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       if (archived !== "pending" && archived !== "filed") {
         return res.status(503).json({ error: "Consent step not completed" });
       }
-      const receipt = await authorizeStagingBooking(stagingConfig(), { ...booking, end }, draftRef);
+      const receipt = await authorizeStagingBooking(stagingConfig(), booking, draftRef);
       drafts.delete(booking.responses.email);
       return res.status(200).json({ receipt });
     }

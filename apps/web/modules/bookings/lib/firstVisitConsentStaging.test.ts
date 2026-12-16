@@ -11,7 +11,6 @@ describe("firstVisitConsentStaging", () => {
   const booking = {
     eventTypeId: 1,
     start: "2030-01-06T11:00:00.000Z",
-    end: "2030-01-06T12:00:00.000Z",
     responses: { email: "staging@example.invalid" },
   };
 
