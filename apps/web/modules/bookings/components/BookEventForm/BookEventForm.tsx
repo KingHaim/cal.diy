@@ -195,11 +195,10 @@ export const BookEventForm = ({
               onSubmit();
               return;
             }
-            const tryReuse =
-              activeFixtureTransport &&
-              typeof (activeFixtureTransport as { tryReusePrior?: unknown }).tryReusePrior === "function"
-                ? (activeFixtureTransport as { tryReusePrior: () => Promise<boolean> }).tryReusePrior
-                : null;
+            const maybeReuse = activeFixtureTransport
+              ? (activeFixtureTransport as unknown as { tryReusePrior?: () => Promise<boolean> }).tryReusePrior
+              : undefined;
+            const tryReuse = typeof maybeReuse === "function" ? maybeReuse : null;
             if (tryReuse) {
               void tryReuse().then((reused) => {
                 if (reused) {
