@@ -1,7 +1,10 @@
 import nodeProcess from "node:process";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-import { submitGuestConsentPdf } from "@calcom/features/bookings/lib/service/guestConsentIntake.server";
+import {
+  guestConsentAlreadySigned,
+  submitGuestConsentPdf,
+} from "@calcom/features/bookings/lib/service/guestConsentIntake.server";
 
 import {
   authorizeStagingBooking,
@@ -12,7 +15,13 @@ import {
 } from "../../../modules/bookings/lib/firstVisitConsentStaging";
 import { renderFirstVisitConsentPdf } from "../../../modules/bookings/lib/renderFirstVisitConsentPdf";
 
-type Result = { error: string } | { sent: true } | { verified: true } | { receipt: string };
+type Result =
+  | { error: string }
+  | { sent: true }
+  | { verified: true }
+  | { receipt: string }
+  | { reused: false }
+  | { reused: true; receipt: string };
 
 export const config = { api: { bodyParser: { sizeLimit: "32kb" } } };
 
@@ -90,6 +99,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
       draft.verified = true;
       return res.status(200).json({ verified: true });
+    }
+
+    if (action === "reuse-prior") {
+      const already = await guestConsentAlreadySigned({
+        email: booking.responses.email,
+        version: STAGING_CONSENT_VERSION,
+      });
+      if (!already) {
+        return res.status(200).json({ reused: false });
+      }
+      const draftRef = newStagingDraftRef();
+      const receipt = await authorizeStagingBooking(stagingConfig(), booking, draftRef);
+      return res.status(200).json({ reused: true, receipt });
     }
 
     if (action === "archive-and-confirm") {

@@ -6,6 +6,8 @@ import { setStagingConsentReceipt } from "./stagingConsentReceipt";
 
 export type StagingConsentTransport = FixtureVerification & {
   archiveAndConfirm: (signature: FixtureSignature) => Promise<void>;
+  /** When Physio already holds a signature for this email+version, mint a booking receipt. */
+  tryReusePrior: () => Promise<boolean>;
 };
 
 type BookingPayload = {
@@ -30,6 +32,22 @@ export function createStagingConsentTransport(booking: () => BookingPayload): St
         (body) => typeof body.receipt === "string" && body.receipt.length >= 40
       );
       setStagingConsentReceipt(String((result as { receipt: string }).receipt));
+    },
+    async tryReusePrior() {
+      try {
+        const result = await call(
+          "reuse-prior",
+          { booking: booking() },
+          (body) => body.reused === false ||
+            (body.reused === true && typeof body.receipt === "string" &&
+              String(body.receipt).length >= 40)
+        );
+        if (result.reused !== true || typeof result.receipt !== "string") return false;
+        setStagingConsentReceipt(result.receipt);
+        return true;
+      } catch {
+        return false;
+      }
     },
   };
 }
