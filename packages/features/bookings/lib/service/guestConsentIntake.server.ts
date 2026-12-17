@@ -13,8 +13,7 @@ type Input = {
   signerEmail?: string;
 };
 
-export async function submitGuestConsentPdf(input: Input): Promise<"pending" | "filed"> {
-  // Read via node:process so Next cannot freeze these to empty build-time values.
+function guestIntakeOrigin(): URL {
   const enabled = nodeProcess.env["CONSENT_GUEST_INTAKE_ENABLED"];
   const token = nodeProcess.env["CONSENT_GUEST_INTAKE_TOKEN"] || "";
   const endpoint = nodeProcess.env["CONSENT_GUEST_INTAKE_ORIGIN"] || "";
@@ -34,6 +33,16 @@ export async function submitGuestConsentPdf(input: Input): Promise<"pending" | "
       url.pathname !== "/" || url.search || url.hash) {
     throw new Error("Invalid guest intake configuration");
   }
+  return url;
+}
+
+function guestIntakeToken(): string {
+  return nodeProcess.env["CONSENT_GUEST_INTAKE_TOKEN"] || "";
+}
+
+export async function submitGuestConsentPdf(input: Input): Promise<"pending" | "filed"> {
+  const url = guestIntakeOrigin();
+  const token = guestIntakeToken();
   if (!/^[A-Za-z0-9_-]{16,100}$/.test(input.draftRef) || !/^[A-Za-z0-9._-]{1,80}$/.test(input.version) ||
       input.pdf.byteLength < 16 || input.pdf.byteLength > 1_000_000 ||
       Buffer.from(input.pdf.subarray(0, 5)).toString("ascii") !== "%PDF-") {
@@ -69,5 +78,37 @@ export async function submitGuestConsentPdf(input: Input): Promise<"pending" | "
   } catch {
     // Don't report endpoint, credentials, PDF, or information supplied by the receiver.
     throw new Error("Guest consent intake unavailable");
+  }
+}
+
+/** Service-only: whether Physio already holds a signature for this email+version. */
+export async function guestConsentAlreadySigned(input: {
+  email: string;
+  version: string;
+}): Promise<boolean> {
+  const url = guestIntakeOrigin();
+  const token = guestIntakeToken();
+  const email = input.email.trim().toLowerCase();
+  if (!email.includes("@") || email.length > 254 || !/^[A-Za-z0-9._-]{1,80}$/.test(input.version)) {
+    return false;
+  }
+  try {
+    const response = await fetch(new URL("/internal/booking-consent/prior", url), {
+      method: "POST",
+      redirect: "error",
+      cache: "no-store",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, version: input.version }),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return false;
+    const result: unknown = await response.json();
+    return !!result && typeof result === "object" && !Array.isArray(result) &&
+      (result as { signed?: unknown }).signed === true;
+  } catch {
+    return false;
   }
 }

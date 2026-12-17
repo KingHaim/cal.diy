@@ -33,7 +33,10 @@ type BookEventFormProps = {
   /** Optional local-only hook for an isolated consent archive test. */
   onFixtureConfirm?: (signature: FixtureSignature) => void;
   /** End-to-end test transport only, never populated in the live booking flow. */
-  fixtureTransport?: FixtureVerification & { archiveAndConfirm: (signature: FixtureSignature) => Promise<void> };
+  fixtureTransport?: FixtureVerification & {
+    archiveAndConfirm: (signature: FixtureSignature) => Promise<void>;
+    tryReusePrior?: () => Promise<boolean>;
+  };
   errorRef: React.RefObject<HTMLDivElement>;
   errors: UseBookingFormReturnType["errors"] & IUseBookingErrors;
   loadingStates: IUseBookingLoadingStates;
@@ -186,13 +189,27 @@ export const BookEventForm = ({
             }
             return;
           }
-          // Private staging: open the read-and-sign modal before creating the booking.
+          // Private staging / live: skip modal when this email already signed the current version.
           if (isConsentStaging) {
             if (previewSigned) {
               onSubmit();
-            } else {
-              setPreviewOpen(true);
+              return;
             }
+            const reuse = activeFixtureTransport && "tryReusePrior" in activeFixtureTransport
+              ? activeFixtureTransport.tryReusePrior
+              : undefined;
+            if (reuse) {
+              void reuse().then((reused) => {
+                if (reused) {
+                  setPreviewSigned(true);
+                  onSubmit();
+                  return;
+                }
+                setPreviewOpen(true);
+              });
+              return;
+            }
+            setPreviewOpen(true);
             return;
           }
           onSubmit();
