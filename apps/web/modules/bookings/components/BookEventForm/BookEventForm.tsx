@@ -21,6 +21,7 @@ import type { FieldError } from "react-hook-form";
 import type { IUseBookingErrors, IUseBookingLoadingStates } from "../../hooks/useBookings";
 import { browserConsentFixture } from "../../lib/browserConsentFixture";
 import { isFirstVisitConsentStagingClient } from "../../lib/firstVisitConsentStaging";
+import { peekStagingConsentReceipt } from "../../lib/stagingConsentReceipt";
 import { createStagingConsentTransport } from "../../lib/stagingConsentTransport";
 import { BookingFields } from "./BookingFields";
 import type { FixtureSignature, FixtureVerification } from "./FirstVisitConsentPreview";
@@ -189,9 +190,11 @@ export const BookEventForm = ({
             }
             return;
           }
-          // Private staging / live: skip modal when this email already signed the current version.
+          // Private staging / live: skip modal only with a fresh receipt for this attempt,
+          // or when Physio still holds a prior signature for this email+version.
+          // Never trust previewSigned alone — discard/rebook must re-check.
           if (isConsentStaging) {
-            if (previewSigned) {
+            if (peekStagingConsentReceipt()) {
               onSubmit();
               return;
             }
@@ -206,6 +209,7 @@ export const BookEventForm = ({
                   onSubmit();
                   return;
                 }
+                setPreviewSigned(false);
                 setPreviewOpen(true);
               });
               return;
