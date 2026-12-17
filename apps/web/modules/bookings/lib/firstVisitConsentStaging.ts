@@ -1,13 +1,14 @@
 import { createHash, createHmac, timingSafeEqual, randomBytes } from "node:crypto";
 import nodeProcess from "node:process";
 
-/** Live booking host — staging consent must never arm against this origin. */
+/** Live booking host — requires FIRST_VISIT_CONSENT_ALLOW_PRODUCTION=1 to arm. */
 export const PRODUCTION_BOOKING_ORIGIN = "https://book.haimphysio.com";
 
 export const STAGING_CONSENT_VERSION = "fixture-home-2";
 
 type StagingConfig = {
   enabled?: string;
+  allowProduction?: string;
   webappUrl?: string;
   secret?: string;
   eventTypeId?: string;
@@ -22,9 +23,13 @@ type StagingBooking = {
 
 const MAX_AGE_SECONDS = 900;
 
-export function stagingWebappBlocked(webappUrl?: string) {
+export function stagingWebappBlocked(webappUrl?: string, allowProduction?: string) {
   const origin = (webappUrl || "").trim().replace(/\/$/, "");
-  return !origin || origin === PRODUCTION_BOOKING_ORIGIN;
+  if (!origin) return true;
+  if (origin === PRODUCTION_BOOKING_ORIGIN) {
+    return allowProduction !== "1";
+  }
+  return false;
 }
 
 /**
@@ -38,21 +43,25 @@ function runtimeEnv(name: string) {
 export function stagingConsentEnvConfig(): StagingConfig {
   return {
     enabled: runtimeEnv("FIRST_VISIT_CONSENT_STAGING"),
+    allowProduction: runtimeEnv("FIRST_VISIT_CONSENT_ALLOW_PRODUCTION"),
     webappUrl: runtimeEnv("NEXT_PUBLIC_WEBAPP_URL") || runtimeEnv("NEXTAUTH_URL"),
     secret: runtimeEnv("FIRST_VISIT_CONSENT_STAGING_RECEIPT_KEY"),
     eventTypeId: runtimeEnv("FIRST_VISIT_CONSENT_STAGING_EVENT_TYPE_ID"),
   };
 }
 
-/** Server-side: private staging only, never the live booking site. */
+/** Server-side: staging, or live booking when ALLOW_PRODUCTION is set. */
 export function isFirstVisitConsentStaging(config: StagingConfig = stagingConsentEnvConfig()) {
-  return config.enabled === "1" && !stagingWebappBlocked(config.webappUrl);
+  return config.enabled === "1" && !stagingWebappBlocked(config.webappUrl, config.allowProduction);
 }
 
-/** Browser build flag — same production host block. */
+/** Browser build flag — same production gate via NEXT_PUBLIC allow flag. */
 export function isFirstVisitConsentStagingClient() {
   return process.env.NEXT_PUBLIC_FIRST_VISIT_CONSENT_STAGING === "1" &&
-    !stagingWebappBlocked(process.env.NEXT_PUBLIC_WEBAPP_URL);
+    !stagingWebappBlocked(
+      process.env.NEXT_PUBLIC_WEBAPP_URL,
+      process.env.NEXT_PUBLIC_FIRST_VISIT_CONSENT_ALLOW_PRODUCTION
+    );
 }
 
 function binding(config: StagingConfig, booking: StagingBooking, draftRef: string, expires: number) {

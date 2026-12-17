@@ -14,11 +14,16 @@ describe("firstVisitConsentStaging", () => {
     responses: { email: "staging@example.invalid" },
   };
 
-  it("never arms on the live booking host", () => {
+  it("arms on the live booking host only with allow-production", () => {
     expect(isFirstVisitConsentStaging({
       enabled: "1",
       webappUrl: "https://book.haimphysio.com",
     })).toBe(false);
+    expect(isFirstVisitConsentStaging({
+      enabled: "1",
+      allowProduction: "1",
+      webappUrl: "https://book.haimphysio.com",
+    })).toBe(true);
     expect(isFirstVisitConsentStaging({
       enabled: "1",
       webappUrl: "https://booking-staging.example",
