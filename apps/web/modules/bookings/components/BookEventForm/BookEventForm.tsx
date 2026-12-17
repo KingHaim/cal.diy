@@ -19,12 +19,21 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FieldError } from "react-hook-form";
 import type { IUseBookingErrors, IUseBookingLoadingStates } from "../../hooks/useBookings";
+import { browserConsentFixture } from "../../lib/browserConsentFixture";
+import { isFirstVisitConsentStagingClient } from "../../lib/firstVisitConsentStaging";
+import { createStagingConsentTransport } from "../../lib/stagingConsentTransport";
 import { BookingFields } from "./BookingFields";
+import type { FixtureSignature, FixtureVerification } from "./FirstVisitConsentPreview";
+import { firstVisitCopy, FirstVisitConsentPreview } from "./FirstVisitConsentPreview";
 import { FormSkeleton } from "./Skeleton";
 
 type BookEventFormProps = {
   onCancel?: () => void;
   onSubmit: () => void;
+  /** Optional local-only hook for an isolated consent archive test. */
+  onFixtureConfirm?: (signature: FixtureSignature) => void;
+  /** End-to-end test transport only, never populated in the live booking flow. */
+  fixtureTransport?: FixtureVerification & { archiveAndConfirm: (signature: FixtureSignature) => Promise<void> };
   errorRef: React.RefObject<HTMLDivElement>;
   errors: UseBookingFormReturnType["errors"] & IUseBookingErrors;
   loadingStates: IUseBookingLoadingStates;
@@ -47,6 +56,8 @@ export const BookEventForm = ({
   onCancel,
   eventQuery,
   onSubmit,
+  onFixtureConfirm,
+  fixtureTransport,
   errorRef,
   errors,
   loadingStates,
@@ -72,9 +83,13 @@ export const BookEventForm = ({
   const bookingData = useBookerStoreContext((state) => state.bookingData);
   const rescheduleUid = useBookerStoreContext((state) => state.rescheduleUid);
   const username = useBookerStoreContext((state) => state.username);
+  const eventId = useBookerStoreContext((state) => state.eventId);
   const isPlatformBookerEmbed = useIsPlatformBookerEmbed();
   const { timeFormat, timezone } = useBookerTime();
 
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewSigned, setPreviewSigned] = useState(false);
+  const [previewResult, setPreviewResult] = useState("");
   const [responseVercelIdHeader] = useState<string | null>(null);
   const { t, i18n } = useLocale();
 
@@ -108,6 +123,41 @@ export const BookEventForm = ({
   }
 
   const watchedCfToken = bookingForm.watch("cfToken");
+  const isConsentPreview = process.env.NODE_ENV === "development" &&
+    process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1" &&
+    !rescheduleUid && bookingForm.getValues("responses.email") === "consent-fixture@example.invalid";
+  const isConsentStaging = isFirstVisitConsentStagingClient() && !rescheduleUid;
+  const activeFixtureTransport = fixtureTransport ?? (
+    isConsentPreview && process.env.NEXT_PUBLIC_FIRST_VISIT_PREVIEW_TRANSPORT === "1"
+      ? browserConsentFixture
+      : isConsentStaging
+        ? createStagingConsentTransport(() => {
+            const values = bookingForm.getValues();
+            const start = timeslot || "";
+            const responses =
+              values.responses && typeof values.responses === "object"
+                ? (values.responses as {
+                    email?: unknown;
+                    name?: string | { firstName?: string; lastName?: string };
+                  })
+                : undefined;
+            const nameValue = responses?.name;
+            const name = typeof nameValue === "string"
+              ? nameValue
+              : nameValue && typeof nameValue === "object"
+                ? `${nameValue.firstName || ""} ${nameValue.lastName || ""}`.trim()
+                : "";
+            return {
+              eventTypeId: Number(eventId || 0),
+              start,
+              responses: {
+                email: String(responses?.email || ""),
+                name,
+              },
+            };
+          })
+        : undefined
+  );
 
   return (
     <div className="flex flex-col h-full">
@@ -121,7 +171,32 @@ export const BookEventForm = ({
           setFormValues(values);
         }}
         form={bookingForm}
-        handleSubmit={onSubmit}
+        handleSubmit={() => {
+          // Local visual review only. The reserved address is never submitted by this preview.
+          if (
+            process.env.NODE_ENV === "development" &&
+            process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1" &&
+            !rescheduleUid &&
+            bookingForm.getValues("responses.email") === "consent-fixture@example.invalid"
+          ) {
+            if (previewSigned) {
+              setPreviewResult(firstVisitCopy(i18n.language).repeat);
+            } else {
+              setPreviewOpen(true);
+            }
+            return;
+          }
+          // Private staging: open the read-and-sign modal before creating the booking.
+          if (isConsentStaging) {
+            if (previewSigned) {
+              onSubmit();
+            } else {
+              setPreviewOpen(true);
+            }
+            return;
+          }
+          onSubmit();
+        }}
         noValidate>
         <BookingFields
           isDynamicGroupBooking={!!(username && username.indexOf("+") > -1)}
@@ -256,6 +331,43 @@ export const BookEventForm = ({
           </Button>
         </div>
       </Form>
+      {previewResult && <p className="text-subtle mt-3 text-sm" role="status">{previewResult}</p>}
+      {previewOpen && (isConsentPreview || isConsentStaging) && (
+        <FirstVisitConsentPreview
+          key={activeFixtureTransport ? "verified-fixture" : "visual-fixture"}
+          verification={
+            isConsentPreview || process.env.NEXT_PUBLIC_CONSENT_STAGING_VERIFY === "1"
+              ? activeFixtureTransport
+              : undefined
+          }
+          locale={i18n.language}
+          onClose={() => setPreviewOpen(false)}
+          onSigned={(signature) => {
+            const done = () => {
+              setPreviewOpen(false);
+              setPreviewSigned(true);
+              setPreviewResult(firstVisitCopy(i18n.language).complete);
+              if (isConsentStaging) onSubmit();
+            };
+            if (activeFixtureTransport) {
+              if (isConsentStaging) {
+                return activeFixtureTransport.archiveAndConfirm(signature).then(done, () => {
+                  setPreviewSigned(false);
+                  setPreviewResult("");
+                });
+              }
+              if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW !== "1") {
+                return Promise.reject(new Error("Fixture transport disabled"));
+              }
+              return activeFixtureTransport.archiveAndConfirm(signature).then(done);
+            }
+            if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1") {
+              onFixtureConfirm?.(signature);
+            }
+            done();
+          }}
+        />
+      )}
     </div>
   );
 };

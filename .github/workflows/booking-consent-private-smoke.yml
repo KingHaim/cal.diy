@@ -1,0 +1,99 @@
+name: Booking consent private smoke
+on:
+  push:
+    branches: [feature/first-visit-consent-staging]
+    paths:
+      - '.github/workflows/booking-consent-private-smoke.yml'
+      - 'apps/web/playwright/consent-private-smoke.e2e.ts'
+      - 'playwright.consent-preview.config.ts'
+      - 'apps/web/pages/api/book/private-consent-preview.ts'
+      - 'apps/web/modules/bookings/lib/browserConsentFixture.ts'
+      - 'scripts/run-consent-browser-smoke-bridge.cjs'
+  workflow_dispatch:
+
+concurrency:
+  group: booking-consent-private-smoke
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  booking-app:
+    if: github.ref == 'refs/heads/feature/first-visit-consent-staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: booking_fixture
+          POSTGRES_PASSWORD: local-only-consent-fixture
+          POSTGRES_DB: booking_fixture
+        ports:
+          - 5547:5432
+        options: >-
+          --health-cmd "pg_isready -U booking_fixture -d booking_fixture"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      DATABASE_URL: postgresql://booking_fixture:local-only-consent-fixture@127.0.0.1:5547/booking_fixture
+      DATABASE_DIRECT_URL: postgresql://booking_fixture:local-only-consent-fixture@127.0.0.1:5547/booking_fixture
+      INSIGHTS_DATABASE_URL: postgresql://booking_fixture:local-only-consent-fixture@127.0.0.1:5547/booking_fixture
+      NEXTAUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_WEBAPP_URL: http://localhost:3000
+      NEXT_PUBLIC_WEBSITE_URL: http://localhost:3000
+      NEXT_PUBLIC_EMBED_LIB_URL: http://localhost:3000
+      NEXTAUTH_SECRET: test-only-booking-consent-not-a-production-secret
+      CALENDSO_ENCRYPTION_KEY: fixture-only-not-production-1234
+      EMAIL_FROM: preview@example.invalid
+      EMAIL_SERVER_HOST: 127.0.0.1
+      EMAIL_SERVER_PORT: 2525
+      CALCOM_TELEMETRY_DISABLED: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+      TASKER_ENABLE_EMAILS: 'false'
+      NEXT_PUBLIC_IS_E2E: '1'
+      NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW: '1'
+      NEXT_PUBLIC_FIRST_VISIT_PREVIEW_TRANSPORT: '1'
+      CONSENT_PRIVATE_BROWSER_SMOKE: '1'
+      PLAYWRIGHT_HEADLESS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Enable the repository Yarn version
+        run: corepack enable
+      - name: Restore dependency downloads only
+        uses: actions/cache@v4
+        with:
+          path: .yarn/cache
+          key: consent-browser-downloads-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+      - name: Install dependencies without reusing compiled build files
+        env:
+          YARN_NM_MODE: classic
+          HUSKY: '0'
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'false'
+        run: yarn install --inline-builds
+      - name: Prepare disposable schema and browser
+        run: |
+          set -euo pipefail
+          [[ "$DATABASE_URL" == postgresql://booking_fixture:*@127.0.0.1:5547/booking_fixture ]]
+          [[ "$DATABASE_DIRECT_URL" == "$DATABASE_URL" && "$INSIGHTS_DATABASE_URL" == "$DATABASE_URL" ]]
+          yarn prisma generate
+          yarn prisma db push --skip-generate
+          yarn playwright install chromium --with-deps
+      - name: Open real Booking page and complete the visual test consent
+        run: |
+          set -euo pipefail
+          export CONSENT_PREVIEW_BRIDGE_PORT=8129
+          export CONSENT_PREVIEW_BRIDGE_SECRET="$(node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64url"))')"
+          echo "::add-mask::$CONSENT_PREVIEW_BRIDGE_SECRET"
+          temporary="$(mktemp -d)"
+          export CONSENT_SMOKE_MAILBOX="$temporary/local-code"
+          node scripts/run-consent-browser-smoke-bridge.cjs &
+          bridge=$!
+          trap 'kill "$bridge" 2>/dev/null || true; rm -rf -- "$temporary"' EXIT
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:8129/ready >/dev/null
+          yarn playwright test --config playwright.consent-preview.config.ts

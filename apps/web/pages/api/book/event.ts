@@ -6,6 +6,7 @@ import { EventTypeRepository } from "@calcom/features/eventtypes/repositories/ev
 import { FeaturesRepository } from "@calcom/features/flags/features.repository";
 import { checkRateLimitAndThrowError } from "@calcom/lib/checkRateLimitAndThrowError";
 import getIP from "@calcom/lib/getIP";
+import { HttpError } from "@calcom/lib/http-error";
 import { checkCfTurnstileToken } from "@calcom/lib/server/checkCfTurnstileToken";
 import { defaultResponder } from "@calcom/lib/server/defaultResponder";
 import { piiHasher } from "@calcom/lib/server/PiiHasher";
@@ -13,6 +14,13 @@ import type { TraceContext } from "@calcom/lib/tracing";
 import { prisma } from "@calcom/prisma";
 import { CreationSource } from "@calcom/prisma/enums";
 import type { NextApiRequest } from "next";
+
+import { consentFixtureDecision, saveFixtureBookingOnce, verifiedFixtureBookingKey } from "../../../modules/bookings/lib/consentFixtureDecision";
+import {
+  stagingConsentDecision,
+  stagingConsentEnvConfig,
+  verifiedStagingBookingKey,
+} from "../../../modules/bookings/lib/firstVisitConsentStaging";
 
 async function handler(req: NextApiRequest & { userId?: number; traceContext: TraceContext }) {
   const userIp = getIP(req);
@@ -39,6 +47,27 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
     identifier: `createBooking:${piiHasher.hash(userIp)}`,
   });
 
+  // Test-only seam: disabled for every deployed build and every real patient.
+  const config = {
+    nodeEnv: process.env.NODE_ENV,
+    enabled: process.env.FIRST_VISIT_CONSENT_FIXTURE,
+    eventTypeId: process.env.FIRST_VISIT_CONSENT_FIXTURE_EVENT_TYPE_ID,
+    secret: process.env.FIRST_VISIT_CONSENT_FIXTURE_RECEIPT_KEY,
+  };
+  const receipt = req.headers["x-first-visit-consent-fixture"];
+  const consentFixture = consentFixtureDecision(config, req.body, receipt);
+  if (consentFixture === "signature_required") {
+    throw new HttpError({ statusCode: 409, message: "first_visit_signature_required" });
+  }
+
+  // Private staging only — blocked when NEXT_PUBLIC_WEBAPP_URL is the live booking host.
+  const stagingConfig = stagingConsentEnvConfig();
+  const stagingReceipt = req.headers["x-first-visit-consent-staging"];
+  const stagingConsent = stagingConsentDecision(stagingConfig, req.body, stagingReceipt);
+  if (stagingConsent === "signature_required") {
+    throw new HttpError({ statusCode: 409, message: "first_visit_signature_required" });
+  }
+
   const session = await getServerSession({ req });
   /* To mimic API behavior and comply with types */
   req.body = {
@@ -47,17 +76,36 @@ async function handler(req: NextApiRequest & { userId?: number; traceContext: Tr
   };
 
   const regularBookingService = getRegularBookingService();
-  const booking = await regularBookingService.createBooking({
+  const fixtureBookingKey = consentFixture === "ready" ? verifiedFixtureBookingKey(config, receipt) : undefined;
+  const stagingBookingKey = stagingConsent === "ready" && typeof stagingReceipt === "string"
+    ? verifiedStagingBookingKey(stagingReceipt)
+    : undefined;
+  const create = () => regularBookingService.createBooking({
     bookingData: req.body,
     bookingMeta: {
       userId: session?.user?.id || -1,
       hostname: req.headers.host || "",
       forcedSlug: req.headers["x-cal-force-slug"] as string | undefined,
       traceContext: req.traceContext,
+      fixtureBookingKey: fixtureBookingKey || stagingBookingKey,
     },
   });
+  const bookingKey = fixtureBookingKey || stagingBookingKey;
+  if (!bookingKey) return create();
 
-  return booking;
+  // A replay of this synthetic/staging request returns only the summary needed for the confirmation page.
+  return saveFixtureBookingOnce(async () => {
+    const saved = await prisma.booking.findUnique({
+      where: { idempotencyKey: bookingKey },
+      select: { id: true, uid: true, eventTypeId: true, startTime: true, endTime: true, status: true },
+    });
+    if (saved && (
+      saved.eventTypeId !== req.body.eventTypeId ||
+      saved.startTime.getTime() !== Date.parse(req.body.start) ||
+      saved.endTime.getTime() !== Date.parse(req.body.end)
+    )) throw new HttpError({ statusCode: 409, message: "consent_fixture_booking_mismatch" });
+    return saved;
+  }, create);
 }
 
 export default defaultResponder(handler, "/api/book/event");

@@ -11,8 +11,9 @@ import { useBookingSuccessRedirect } from "@calcom/features/bookings/lib/booking
 import { storeDecoyBooking } from "@calcom/features/bookings/lib/client/decoyBookingStore";
 import { createBooking } from "@calcom/features/bookings/lib/create-booking";
 import { createRecurringBooking } from "@calcom/features/bookings/lib/create-recurring-booking";
+import { takeStagingConsentReceipt } from "../lib/stagingConsentReceipt";
 import type { GetBookingType } from "@calcom/features/bookings/lib/get-booking";
-import type { BookerEvent, BookingResponse } from "@calcom/features/bookings/types";
+import type { BookerEvent, BookingCreateBody, BookingResponse } from "@calcom/features/bookings/types";
 import { getFullName } from "@calcom/features/form-builder/utils";
 import { ErrorCode } from "@calcom/lib/errorCodes";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
@@ -134,7 +135,8 @@ export const useBookings = ({ event, hashedLink, bookingForm, metadata, isBookin
   const bookingUid = getQueryParam("bookingUid") ?? "";
 
   const createBookingMutation = useMutation({
-    mutationFn: createBooking,
+    mutationFn: (data: BookingCreateBody) =>
+      createBooking(data, { stagingConsentReceipt: takeStagingConsentReceipt() }),
     onSuccess: (booking) => {
       if (booking.isDryRun) {
         if (isRescheduling) {

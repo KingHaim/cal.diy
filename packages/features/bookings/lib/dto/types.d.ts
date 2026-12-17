@@ -38,6 +38,8 @@ export type CreateBookingMeta = {
   forcedSlug?: string;
   noEmail?: boolean;
   traceContext?: TraceContext;
+  /** Internal test-only key, never populated from the client booking body. */
+  fixtureBookingKey?: string;
 } & PlatformParams;
 
 export type BookingHandlerInput = {

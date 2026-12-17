@@ -45,6 +45,7 @@ type CreateBookingParams = {
   originalRescheduledBooking: OriginalRescheduledBooking;
   creationSource?: CreationSource;
   tracking?: Tracking;
+  fixtureBookingKey?: string;
 };
 
 function updateEventDetails(
@@ -68,6 +69,7 @@ const _createBooking = async ({
   rescheduledBy,
   creationSource,
   tracking,
+  fixtureBookingKey,
 }: CreateBookingParams & { rescheduledBy: string | undefined }) => {
   updateEventDetails(evt, originalRescheduledBooking);
 
@@ -81,6 +83,7 @@ const _createBooking = async ({
     originalRescheduledBooking,
     creationSource,
     tracking,
+    fixtureBookingKey,
   });
 
   return await saveBooking(
@@ -176,12 +179,15 @@ function buildNewBookingData(params: CreateBookingParams) {
     rescheduledBy,
     creationSource,
     tracking,
+    fixtureBookingKey,
   } = params;
 
   const attendeesData = getAttendeesData(evt);
   const eventTypeRel = getEventTypeRel(eventType.id);
   const newBookingData: Prisma.BookingCreateInput = {
     uid,
+    ...(process.env.NODE_ENV === "test" && fixtureBookingKey?.startsWith("consent-fixture:")
+      ? { idempotencyKey: fixtureBookingKey } : {}),
     userPrimaryEmail: evt.organizer.email,
     responses: input.responses === null || evt.seatsPerTimeSlot ? Prisma.JsonNull : input.responses,
     title: evt.title,
