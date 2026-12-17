@@ -225,17 +225,35 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
         <DialogFooter noSticky>
           <Button type="button" color="minimal" disabled={busy} onClick={onClose}>{copy.back}</Button>
           {signed ? (
-            <Button type="button" color="primary" disabled={busy} onClick={() => {
-              if (verification) void run(() => onSigned(signed));
-              else onSigned(signed);
-            }}>{copy.confirm}</Button>
+            <Button type="button" color="primary" loading={busy} disabled>
+              {copy.confirm}
+            </Button>
           ) : (
-            <Button type="button" color="primary" disabled={!read || !ink || !accepted} onClick={() => {
-              if (read && ink && accepted) {
-                setSigned({ language: firstVisitLanguage(locale), accepted: true, ink: lines.current.slice() });
+            <Button
+              type="button"
+              color="primary"
+              disabled={!read || !ink || !accepted || busy}
+              onClick={() => {
+                if (!read || !ink || !accepted) return;
+                const signature: FixtureSignature = {
+                  language: firstVisitLanguage(locale),
+                  accepted: true,
+                  ink: lines.current.slice(),
+                };
                 clear();
-              }
-            }}>{copy.sign}</Button>
+                setSigned(signature);
+                // Archive + book immediately — avoid a second consent confirm screen.
+                void run(async () => {
+                  try {
+                    await onSigned(signature);
+                  } catch (error) {
+                    setSigned(null);
+                    throw error;
+                  }
+                });
+              }}>
+              {copy.sign}
+            </Button>
           )}
         </DialogFooter>
       </DialogContent>

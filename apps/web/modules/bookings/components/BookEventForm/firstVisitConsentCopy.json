@@ -1,7 +1,7 @@
 {
   "es": {
     "title": "Cómo son las sesiones de fisioterapia a domicilio.",
-    "description": "Lee en qué consiste, firma y después confirma la reserva de prueba.",
+    "description": "Lee en qué consiste y firma para confirmar la reserva de prueba.",
     "warning": "Ejemplo ficticio. No es un consentimiento clínico en uso. La simulación no crea citas reales.",
     "lines": [
       "Hablaremos de tus síntomas y objetivos, haremos una valoración funcional y, según el resultado, podremos utilizar terapia manual, ejercicio terapéutico y educación sanitaria, incluidas pautas para casa. Ajustaremos el tratamiento a tu evolución y a lo que toleres. Algunas maniobras o ejercicios pueden provocar molestias temporales. Puedes preguntar, pedir una adaptación o parar, y puedes rechazar o retirar tu consentimiento. Esta información describe cómo suelen ser las sesiones; no sustituye la información ni tu decisión sobre el tratamiento concreto que se te proponga."
@@ -14,13 +14,13 @@
     "back": "Volver",
     "sign": "Firmar consentimiento de prueba",
     "confirm": "Confirmar reserva de prueba",
-    "signed": "Firma de prueba completada. Todavía no has reservado.",
+    "signed": "Firma de prueba guardada. Confirmando la reserva…",
     "complete": "Firma de prueba guardada. Confirmando la reserva…",
     "repeat": "Prueba: ya firmaste para esta reserva."
   },
   "fr": {
     "title": "Comment se déroulent les séances de kinésithérapie à domicile.",
-    "description": "Lis les informations, signe, puis confirme la réservation de test.",
+    "description": "Lis les informations et signe pour confirmer la réservation de test.",
     "warning": "Exemple fictif. Ce formulaire n’est pas utilisé en consultation. Aucune réservation réelle n’est créée.",
     "lines": [
       "Nous parlerons de vos symptômes et de vos objectifs, ferons un bilan fonctionnel et, selon les résultats, pourrons recourir à la thérapie manuelle, aux exercices thérapeutiques et à l’éducation à la santé, avec des conseils à suivre à domicile. Le traitement sera adapté à votre évolution et à ce que vous tolérez. Certains gestes ou exercices peuvent provoquer une gêne passagère. Vous pouvez poser des questions, demander une adaptation ou arrêter. Vous pouvez refuser ou retirer votre consentement. Ces informations décrivent le déroulement habituel des séances ; elles ne remplacent ni les informations ni votre décision concernant le traitement précis qui vous sera proposé."
@@ -33,13 +33,13 @@
     "back": "Retour",
     "sign": "Signer le consentement de test",
     "confirm": "Confirmer la réservation de test",
-    "signed": "Signature de test effectuée. La réservation n’est pas encore confirmée.",
+    "signed": "Signature de test enregistrée. Confirmation de la réservation…",
     "complete": "Signature de test enregistrée. Confirmation de la réservation…",
     "repeat": "Test : tu as déjà signé pour cette réservation."
   },
   "en": {
     "title": "What to expect from home physiotherapy sessions.",
-    "description": "Read what the assessment involves, sign, then confirm the test booking.",
+    "description": "Read what the assessment involves and sign to confirm the test booking.",
     "warning": "Fictional example. This form is not in clinical use. No real appointment is booked.",
     "lines": [
       "We will discuss your symptoms and goals, carry out a functional assessment and, depending on what we find, may use manual therapy, therapeutic exercise and health education, including advice for home. We will adapt treatment to your progress and what you can tolerate. Some techniques or exercises may cause temporary discomfort. You can ask questions, request an adjustment or stop, and you can decline or withdraw consent. This information describes how sessions usually work; it does not replace the information or your decision about the specific treatment offered to you."
@@ -52,7 +52,7 @@
     "back": "Back",
     "sign": "Sign test consent",
     "confirm": "Confirm test booking",
-    "signed": "Test signature complete. Your booking is not confirmed yet.",
+    "signed": "Test signature saved. Confirming the booking…",
     "complete": "Test signature saved. Confirming the booking…",
     "repeat": "Test: you have already signed for this booking."
   }
