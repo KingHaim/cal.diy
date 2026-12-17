@@ -4,7 +4,14 @@ import nodeProcess from "node:process";
  * Server-only transport. This module does not mount a route or start a booking.
  * Use only after the backend has verified the signer and generated the exact PDF.
  */
-type Input = { draftRef: string; version: string; pdf: Uint8Array };
+type Input = {
+  draftRef: string;
+  version: string;
+  pdf: Uint8Array;
+  /** Review hint only — never used to auto-link a chart. */
+  signerName?: string;
+  signerEmail?: string;
+};
 
 export async function submitGuestConsentPdf(input: Input): Promise<"pending" | "filed"> {
   // Read via node:process so Next cannot freeze these to empty build-time values.
@@ -32,6 +39,14 @@ export async function submitGuestConsentPdf(input: Input): Promise<"pending" | "
       Buffer.from(input.pdf.subarray(0, 5)).toString("ascii") !== "%PDF-") {
     throw new Error("Invalid consent evidence");
   }
+  const signerName = typeof input.signerName === "string" ? input.signerName.trim().slice(0, 120) : "";
+  const signerEmail = typeof input.signerEmail === "string" ? input.signerEmail.trim().toLowerCase().slice(0, 254) : "";
+  const signerHint =
+    signerName || signerEmail
+      ? Buffer.from(JSON.stringify({ name: signerName, email: signerEmail }), "utf8").toString("base64url")
+      : "";
+  if (signerHint.length > 600) throw new Error("Invalid consent evidence");
+
   try {
     const response = await fetch(new URL("/internal/booking-consent/guest", url), {
       method: "POST",
@@ -42,6 +57,7 @@ export async function submitGuestConsentPdf(input: Input): Promise<"pending" | "
         "Content-Type": "application/pdf",
         "X-Booking-Draft": input.draftRef,
         "X-Consent-Version": input.version,
+        ...(signerHint ? { "X-Consent-Signer": signerHint } : {}),
       },
       body: Buffer.from(input.pdf),
       signal: AbortSignal.timeout(6000),

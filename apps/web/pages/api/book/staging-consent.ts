@@ -105,16 +105,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
 
       const draftRef = newStagingDraftRef();
+      const signerName = booking.responses.name || "";
+      const signerEmail = booking.responses.email;
       const pdf = renderFirstVisitConsentPdf({
         language: signature.language as "es" | "en" | "fr",
         ink: signature.ink as ([number, number] | null)[],
         draftRef,
         signedAt: new Date().toISOString(),
+        signerName,
+        signerEmail,
       });
       const archived = await submitGuestConsentPdf({
         draftRef,
         version: STAGING_CONSENT_VERSION,
         pdf,
+        signerName,
+        signerEmail,
       });
       if (archived !== "pending" && archived !== "filed") {
         return res.status(503).json({ error: "Consent step not completed" });

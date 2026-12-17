@@ -1,6 +1,6 @@
 {
   "es": {
-    "title": "Cómo son las sesiones de fisioterapia a domicilio.",
+    "title": "Cómo son las sesiones de fisioterapia.",
     "description": "Lee en qué consiste y firma para confirmar la reserva de prueba.",
     "warning": "Ejemplo ficticio. No es un consentimiento clínico en uso. La simulación no crea citas reales.",
     "lines": [
@@ -19,7 +19,7 @@
     "repeat": "Prueba: ya firmaste para esta reserva."
   },
   "fr": {
-    "title": "Comment se déroulent les séances de kinésithérapie à domicile.",
+    "title": "Comment se déroulent les séances de kinésithérapie.",
     "description": "Lis les informations et signe pour confirmer la réservation de test.",
     "warning": "Exemple fictif. Ce formulaire n’est pas utilisé en consultation. Aucune réservation réelle n’est créée.",
     "lines": [
@@ -38,7 +38,7 @@
     "repeat": "Test : tu as déjà signé pour cette réservation."
   },
   "en": {
-    "title": "What to expect from home physiotherapy sessions.",
+    "title": "What to expect from physiotherapy sessions.",
     "description": "Read what the assessment involves and sign to confirm the test booking.",
     "warning": "Fictional example. This form is not in clinical use. No real appointment is booked.",
     "lines": [

@@ -40,8 +40,14 @@ describe("firstVisitConsentStaging", () => {
       ink: [[10, 10], [40, 50], null, [55, 20], [80, 70]],
       draftRef: "staging-draft-reference1",
       signedAt: "2030-01-06T10:00:00.000Z",
+      signerName: "María López",
+      signerEmail: "maria@example.invalid",
     });
+    const body = Buffer.from(pdf).toString("latin1");
     expect(Buffer.from(pdf.subarray(0, 5)).toString("ascii")).toBe("%PDF-");
-    expect(Buffer.from(pdf).toString("latin1")).toContain(STAGING_CONSENT_VERSION);
+    expect(body).toContain(STAGING_CONSENT_VERSION);
+    expect(body).toContain("WinAnsiEncoding");
+    expect(body).toContain("Consentimiento informado");
+    expect(body).not.toContain("si?ntomas");
   });
 });
