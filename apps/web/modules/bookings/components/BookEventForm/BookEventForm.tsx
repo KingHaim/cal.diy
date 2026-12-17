@@ -195,11 +195,13 @@ export const BookEventForm = ({
               onSubmit();
               return;
             }
-            const reuse = activeFixtureTransport && "tryReusePrior" in activeFixtureTransport
-              ? activeFixtureTransport.tryReusePrior
-              : undefined;
-            if (reuse) {
-              void reuse().then((reused) => {
+            const tryReuse =
+              activeFixtureTransport &&
+              typeof (activeFixtureTransport as { tryReusePrior?: unknown }).tryReusePrior === "function"
+                ? (activeFixtureTransport as { tryReusePrior: () => Promise<boolean> }).tryReusePrior
+                : null;
+            if (tryReuse) {
+              void tryReuse().then((reused) => {
                 if (reused) {
                   setPreviewSigned(true);
                   onSubmit();
