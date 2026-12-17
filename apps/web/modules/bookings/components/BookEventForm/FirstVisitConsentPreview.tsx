@@ -200,7 +200,19 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
         {signed && <p role="status">{copy.signed}</p>}
         {read && !signed && (
           <div className="mt-4 space-y-2">
-            <p className="text-emphasis text-sm font-medium">{copy.signWith}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-emphasis text-sm font-medium">{copy.signWith}</p>
+              <Button
+                type="button"
+                color="secondary"
+                size="sm"
+                StartIcon="trash"
+                disabled={!ink}
+                data-testid="first-visit-consent-clear"
+                onClick={clear}>
+                {copy.clear}
+              </Button>
+            </div>
             <canvas
               ref={canvas}
               data-testid="first-visit-consent-canvas"
@@ -214,7 +226,6 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
               onPointerCancel={stop}
               onLostPointerCapture={stop}
             />
-            <Button type="button" color="minimal" onClick={clear}>{copy.clear}</Button>
             <label className="text-default flex items-center gap-2 text-sm">
               <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.currentTarget.checked)} />
               {copy.accept}
