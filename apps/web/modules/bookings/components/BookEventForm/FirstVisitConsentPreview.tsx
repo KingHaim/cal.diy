@@ -1,9 +1,7 @@
-import { useRef, useState } from "react";
-import type { PointerEvent } from "react";
-
 import { Button } from "@calcom/ui/components/button";
 import { Dialog, DialogContent, DialogFooter } from "@calcom/ui/components/dialog";
-
+import type { PointerEvent } from "react";
+import { useRef, useState } from "react";
 import consentCopy from "./firstVisitConsentCopy.json";
 
 export function firstVisitLanguage(locale?: string): keyof typeof consentCopy {
@@ -16,7 +14,11 @@ export function firstVisitCopy(locale?: string) {
 }
 
 type Point = { x: number; y: number };
-export type FixtureSignature = { language: keyof typeof consentCopy; accepted: true; ink: ([number, number] | null)[] };
+export type FixtureSignature = {
+  language: keyof typeof consentCopy;
+  accepted: true;
+  ink: ([number, number] | null)[];
+};
 
 export type FixtureVerification = {
   requestCode: () => Promise<void>;
@@ -24,15 +26,38 @@ export type FixtureVerification = {
 };
 
 const verificationCopy = {
-  es: { title: "Verificar código de prueba", send: "Pedir código de prueba", code: "Código de prueba",
-        verify: "Verificar", error: "No se pudo completar este paso. Revisa el código o vuelve a intentarlo." },
-  en: { title: "Verify test code", send: "Request test code", code: "Test code",
-        verify: "Verify", error: "This step could not be completed. Check the code or try again." },
-  fr: { title: "Vérifier le code de test", send: "Demander un code de test", code: "Code de test",
-        verify: "Vérifier", error: "Cette étape a échoué. Vérifiez le code ou réessayez." },
+  es: {
+    title: "Verificar código",
+    description: "Te enviaremos un código por correo para confirmar tu identidad antes de firmar.",
+    send: "Pedir código",
+    code: "Código",
+    verify: "Verificar",
+    error: "No se pudo completar este paso. Revisa el código o vuelve a intentarlo.",
+  },
+  en: {
+    title: "Verify code",
+    description: "We will email you a code to confirm your identity before you sign.",
+    send: "Request code",
+    code: "Code",
+    verify: "Verify",
+    error: "This step could not be completed. Check the code or try again.",
+  },
+  fr: {
+    title: "Vérifier le code",
+    description: "Nous t’enverrons un code par e-mail pour confirmer ton identité avant de signer.",
+    send: "Demander un code",
+    code: "Code",
+    verify: "Vérifier",
+    error: "Cette étape a échoué. Vérifiez le code ou réessayez.",
+  },
 };
 
-export function FirstVisitConsentPreview({ onClose, onSigned, locale, verification }: {
+export function FirstVisitConsentPreview({
+  onClose,
+  onSigned,
+  locale,
+  verification,
+}: {
   onClose: () => void;
   onSigned: (signature: FixtureSignature) => void | Promise<void>;
   locale?: string;
@@ -72,7 +97,9 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
   const [signed, setSigned] = useState<FixtureSignature | null>(null);
   const lines = useRef<([number, number] | null)[]>([]);
   function normalized(p: Point, node: HTMLCanvasElement): [number, number] {
-    return [p.x / node.width, p.y / node.height].map(v => Math.round(Math.min(1, Math.max(0, v)) * 100)) as [number, number];
+    return [p.x / node.width, p.y / node.height].map((v) =>
+      Math.round(Math.min(1, Math.max(0, v)) * 100)
+    ) as [number, number];
   }
 
   function checkEnd(node: HTMLDivElement) {
@@ -82,8 +109,8 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
   function point(e: PointerEvent<HTMLCanvasElement>): Point {
     const rect = e.currentTarget.getBoundingClientRect();
     return {
-      x: (e.clientX - rect.left) * e.currentTarget.width / rect.width,
-      y: (e.clientY - rect.top) * e.currentTarget.height / rect.height,
+      x: ((e.clientX - rect.left) * e.currentTarget.width) / rect.width,
+      y: ((e.clientY - rect.top) * e.currentTarget.height) / rect.height,
     };
   }
 
@@ -133,8 +160,13 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
 
   if (verification && !verified) {
     return (
-      <Dialog key="verification-fixture" open onOpenChange={(open) => { if (!open && !pending.current) onClose(); }}>
-        <DialogContent title={verifyText.title} description={copy.warning} enableOverflow>
+      <Dialog
+        key="verification-fixture"
+        open
+        onOpenChange={(open) => {
+          if (!open && !pending.current) onClose();
+        }}>
+        <DialogContent title={verifyText.title} description={verifyText.description} enableOverflow>
           {requested && (
             <label>
               {verifyText.code}
@@ -151,18 +183,36 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
           )}
           {failed && <p role="alert">{verifyText.error}</p>}
           <DialogFooter noSticky>
-            <Button type="button" color="minimal" disabled={busy} onClick={onClose}>{copy.back}</Button>
+            <Button type="button" color="minimal" disabled={busy} onClick={onClose}>
+              {copy.back}
+            </Button>
             {!requested ? (
-              <Button type="button" data-testid="fixture-consent-request-code" disabled={busy} onClick={() =>
-                run(async () => { await verification.requestCode(); setRequested(true); })
-              }>{verifyText.send}</Button>
+              <Button
+                type="button"
+                data-testid="fixture-consent-request-code"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    await verification.requestCode();
+                    setRequested(true);
+                  })
+                }>
+                {verifyText.send}
+              </Button>
             ) : (
-              <Button type="button" data-testid="fixture-consent-verify-code" disabled={busy || !/^\d{6}$/.test(code)}
-                onClick={() => run(async () => {
-                  await verification.verifyCode(code);
-                  setCode("");
-                  setVerified(true);
-                })}>{verifyText.verify}</Button>
+              <Button
+                type="button"
+                data-testid="fixture-consent-verify-code"
+                disabled={busy || !/^\d{6}$/.test(code)}
+                onClick={() =>
+                  run(async () => {
+                    await verification.verifyCode(code);
+                    setCode("");
+                    setVerified(true);
+                  })
+                }>
+                {verifyText.verify}
+              </Button>
             )}
           </DialogFooter>
         </DialogContent>
@@ -171,7 +221,11 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !pending.current) onClose(); }}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !pending.current) onClose();
+      }}>
       <DialogContent
         title={copy.title}
         description={copy.description}
@@ -193,8 +247,11 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
           data-testid="first-visit-consent-document"
           onScroll={(e) => checkEnd(e.currentTarget)}
           className="text-default border-subtle max-h-[34dvh] space-y-3 overflow-y-auto overscroll-contain rounded-md border p-4 text-sm">
-          <p><strong>{copy.warning}</strong></p>
-          {copy.lines.map((line) => <p key={line} data-consent-line>{line}</p>)}
+          {copy.lines.map((line) => (
+            <p key={line} data-consent-line>
+              {line}
+            </p>
+          ))}
           <p className="font-semibold">{copy.end}</p>
         </div>
         {signed && <p role="status">{copy.signed}</p>}
@@ -227,14 +284,20 @@ export function FirstVisitConsentPreview({ onClose, onSigned, locale, verificati
               onLostPointerCapture={stop}
             />
             <label className="text-default flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.currentTarget.checked)} />
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(e) => setAccepted(e.currentTarget.checked)}
+              />
               {copy.accept}
             </label>
           </div>
         )}
         {failed && <p role="alert">{verifyText.error}</p>}
         <DialogFooter noSticky>
-          <Button type="button" color="minimal" disabled={busy} onClick={onClose}>{copy.back}</Button>
+          <Button type="button" color="minimal" disabled={busy} onClick={onClose}>
+            {copy.back}
+          </Button>
           {signed ? (
             <Button type="button" color="primary" loading={busy} disabled>
               {copy.confirm}
