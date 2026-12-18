@@ -1,10 +1,10 @@
-import { createHash, createHmac, timingSafeEqual, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import nodeProcess from "node:process";
 
 /** Live booking host — requires FIRST_VISIT_CONSENT_ALLOW_PRODUCTION=1 to arm. */
 export const PRODUCTION_BOOKING_ORIGIN = "https://book.haimphysio.com";
 
-export const STAGING_CONSENT_VERSION = "fixture-home-2";
+export const STAGING_CONSENT_VERSION = "fixture-home-3";
 
 type StagingConfig = {
   enabled?: string;
@@ -57,27 +57,35 @@ export function isFirstVisitConsentStaging(config: StagingConfig = stagingConsen
 
 /** Browser build flag — same production gate via NEXT_PUBLIC allow flag. */
 export function isFirstVisitConsentStagingClient() {
-  return process.env.NEXT_PUBLIC_FIRST_VISIT_CONSENT_STAGING === "1" &&
+  return (
+    process.env.NEXT_PUBLIC_FIRST_VISIT_CONSENT_STAGING === "1" &&
     !stagingWebappBlocked(
       process.env.NEXT_PUBLIC_WEBAPP_URL,
       process.env.NEXT_PUBLIC_FIRST_VISIT_CONSENT_ALLOW_PRODUCTION
-    );
+    )
+  );
 }
 
 function binding(config: StagingConfig, booking: StagingBooking, draftRef: string, expires: number) {
   // Bind start only — end differs between the modal (unknown length) and /api/book/event (event duration).
   if (
-    !config.secret || !/^[a-zA-Z0-9_-]{43,128}$/.test(config.secret) ||
-    !/^[a-zA-Z0-9_-]{16,100}$/.test(draftRef) || !Number.isSafeInteger(expires) ||
+    !config.secret ||
+    !/^[a-zA-Z0-9_-]{43,128}$/.test(config.secret) ||
+    !/^[a-zA-Z0-9_-]{16,100}$/.test(draftRef) ||
+    !Number.isSafeInteger(expires) ||
     typeof booking.start !== "string" ||
     typeof booking.eventTypeId !== "number"
-  ) return;
+  )
+    return;
   const start = Date.parse(booking.start);
   if (!Number.isFinite(start)) return;
-  const email = booking.responses && typeof booking.responses === "object" &&
-    "email" in booking.responses && typeof booking.responses.email === "string"
-    ? booking.responses.email.trim().toLowerCase()
-    : "";
+  const email =
+    booking.responses &&
+    typeof booking.responses === "object" &&
+    "email" in booking.responses &&
+    typeof booking.responses.email === "string"
+      ? booking.responses.email.trim().toLowerCase()
+      : "";
   if (!email || !email.includes("@")) return;
   return createHmac("sha256", config.secret)
     .update(JSON.stringify([STAGING_CONSENT_VERSION, booking.eventTypeId, email, start, draftRef, expires]))
