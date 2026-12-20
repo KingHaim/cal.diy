@@ -12,6 +12,7 @@ type EventProps = {
   onEventClick?: (event: CalendarEvent) => void;
   disabled?: boolean;
   isHovered?: boolean;
+  timezone?: string;
 };
 
 const eventClasses = cva(
@@ -64,6 +65,7 @@ export function Event({
   disabled,
   onEventClick,
   isHovered = false,
+  timezone,
 }: EventProps) {
   const selected = currentlySelectedEventId === event.id;
   const { options } = event;
@@ -73,7 +75,9 @@ export function Event({
 
   const Component = onEventClick ? "button" : "div";
 
-  const dayOfWeek = dayjs(event.start).day();
+  const eventStart = timezone ? dayjs(event.start).tz(timezone) : dayjs(event.start);
+  const eventEnd = timezone ? dayjs(event.end).tz(timezone) : dayjs(event.end);
+  const dayOfWeek = eventStart.day();
   const tooltipSide = dayOfWeek >= 1 && dayOfWeek <= 4 ? "right" : "left";
 
   const tooltipContent = (
@@ -88,7 +92,7 @@ export function Event({
           <div className="font-semibold leading-tight">{event.title}</div>
           {!event.options?.hideTime && (
             <div className="text-inverted-muted mt-1 text-xs">
-              {dayjs(event.start).format("HH:mm")} - {dayjs(event.end).format("HH:mm")}
+              {eventStart.format("HH:mm")} - {eventEnd.format("HH:mm")}
             </div>
           )}
           {event.description && (
@@ -140,7 +144,7 @@ export function Event({
               <span>{event.title}</span>
               {!event.options?.hideTime && (
                 <p className="text-subtle mt-1 w-full whitespace-nowrap text-left text-[10px] leading-none">
-                  {dayjs(event.start).format("HH:mm")} - {dayjs(event.end).format("HH:mm")}
+                  {eventStart.format("HH:mm")} - {eventEnd.format("HH:mm")}
                 </p>
               )}
             </div>
@@ -150,7 +154,7 @@ export function Event({
           )}
           {displayType !== "single-line" && !event.options?.hideTime && (
             <p className="text-subtle mt-1 whitespace-nowrap text-left text-[10px] leading-none">
-              {dayjs(event.start).format("HH:mm")} - {dayjs(event.end).format("HH:mm")}
+              {eventStart.format("HH:mm")} - {eventEnd.format("HH:mm")}
             </p>
           )}
           {displayType === "full" && event.description && (

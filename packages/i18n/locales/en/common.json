@@ -3107,6 +3107,7 @@
   "publish": "Publish",
   "troubleshooter_tooltip": "Open the troubleshooter and figure out what is wrong with your schedule",
   "need_help": "Need help?",
+  "check_schedule": "Check schedule",
   "troubleshooter": "Troubleshooter",
   "number_to_call": "Number to call",
   "guest_name": "Guest name",

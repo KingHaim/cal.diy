@@ -1,21 +1,31 @@
 import dayjs from "@calcom/dayjs";
 import { useAvailableTimeSlots } from "@calcom/features/bookings/Booker/hooks/useAvailableTimeSlots";
 import { useTimePreferences } from "@calcom/features/bookings/lib/timePreferences";
-import { useSchedule } from "~/schedules/hooks/useSchedule";
 import { useTroubleshooterStore } from "@calcom/features/troubleshooter/store";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { BookingStatus } from "@calcom/prisma/enums";
 import { trpc } from "@calcom/trpc/react";
+import {
+  BOOKING_LINK_TIMEZONE,
+  isBookingLinkEventSlug,
+} from "@calcom/web/modules/bookings/lib/bookingLinkLanguage";
 import { Calendar } from "@calcom/web/modules/calendars/weeklyview/components/Calendar";
 import { useSession } from "next-auth/react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { useSchedule } from "~/schedules/hooks/useSchedule";
 
 export const LargeCalendar = ({ extraDays }: { extraDays: number }) => {
   const { t } = useLocale();
-  const { timezone } = useTimePreferences();
+  const { timezone, setTimezone } = useTimePreferences();
   const selectedDate = useTroubleshooterStore((state) => state.selectedDate);
   const event = useTroubleshooterStore((state) => state.event);
   const calendarToColorMap = useTroubleshooterStore((state) => state.calendarToColorMap);
+  const clinicTimezone = isBookingLinkEventSlug(event?.slug) ? BOOKING_LINK_TIMEZONE : timezone;
+
+  useEffect(() => {
+    if (!isBookingLinkEventSlug(event?.slug)) return;
+    setTimezone(BOOKING_LINK_TIMEZONE);
+  }, [event?.slug, setTimezone]);
   const { data: session } = useSession();
   const startDate = selectedDate ? dayjs(selectedDate) : dayjs();
 
@@ -43,7 +53,7 @@ export const LargeCalendar = ({ extraDays }: { extraDays: number }) => {
     // For team events, don't pass eventSlug to avoid slug lookup issues - use eventId instead
     eventSlug: isTeamEvent ? null : event?.slug,
     eventId: event?.id,
-    timezone,
+    timezone: clinicTimezone,
     month: startDate.format("YYYY-MM"),
     orgSlug: session?.user.org?.slug,
     isTeamEvent,
@@ -128,9 +138,10 @@ export const LargeCalendar = ({ extraDays }: { extraDays: number }) => {
         startDate={startDate.toDate()}
         endDate={endDate}
         gridCellsPerHour={60 / (event?.duration || 15)}
-        hoverEventDuration={30}
+        hoverEventDuration={event?.duration || 30}
         hideHeader
-        timezone={timezone}
+        showTimezone
+        timezone={clinicTimezone}
       />
     </div>
   );

@@ -256,7 +256,25 @@ body:has(.legal-document) {
 }
 
 .booking-link-shell .booking-link-theme-toggle {
-  right: 132px;
+  right: 168px;
+}
+
+.booking-link-shell a.booking-link-help {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--bl-line2) !important;
+  background: var(--bl-card) !important;
+  color: var(--bl-tx) !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.booking-link-shell a.booking-link-help:hover {
+  border-color: var(--bl-hover-line) !important;
+  background: var(--bl-s3) !important;
+  color: var(--bl-tx) !important;
 }
 
 .booking-link-theme-toggle button {
@@ -567,7 +585,7 @@ body:has(.booking-link-shell) [role="dialog"] input[name="optionField"] {
   font-weight: 500 !important;
 }
 
-.booking-link-shell a {
+.booking-link-shell a:not(.booking-link-help) {
   color: var(--bl-tx);
 }
 
