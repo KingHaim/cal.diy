@@ -13,7 +13,7 @@ import {
 } from "@calcom/prisma/zod-utils";
 import type { z } from "zod";
 
-export type Fields= z.infer<typeof eventTypeBookingFields>;
+export type Fields = z.infer<typeof eventTypeBookingFields>;
 
 if (typeof window !== "undefined" && !process.env.INTEGRATION_TEST_MODE) {
   // This file imports some costly dependencies, so we want to make sure it's not imported on the client side.
@@ -26,7 +26,6 @@ if (typeof window !== "undefined" && !process.env.INTEGRATION_TEST_MODE) {
 function upperCaseToCamelCase(upperCaseString: string) {
   return upperCaseString[0].toUpperCase() + upperCaseString.slice(1).toLowerCase();
 }
-
 
 /**
  * This fn is the key to ensure on the fly mapping of customInputs to bookingFields and ensuring that all the systems fields are present and correctly ordered in bookingFields
@@ -88,24 +87,53 @@ export const ensureBookingInputsHaveSystemFields = ({
 
   const isEmailFieldOptional = !!bookingFields.find((field) => field.name === "email" && !field.required);
 
+  // Clinic bookings need a surname so the agenda and clinical chart can identify the patient.
+  const requiredSurnameNameField = {
+    type: "name" as const,
+    name: "name",
+    editable: "system" as const,
+    defaultLabel: "your_name",
+    required: true,
+    variant: "firstAndLastName",
+    variantsConfig: {
+      variants: {
+        fullName: {
+          fields: [
+            {
+              name: "fullName",
+              type: "text" as const,
+              required: true,
+            },
+          ],
+        },
+        firstAndLastName: {
+          fields: [
+            {
+              name: "firstName",
+              type: "text" as const,
+              required: true,
+            },
+            {
+              name: "lastName",
+              type: "text" as const,
+              required: true,
+            },
+          ],
+        },
+      },
+    },
+    sources: [
+      {
+        label: "Default",
+        id: "default",
+        type: "default" as const,
+      },
+    ],
+  };
+
   // These fields should be added before other user fields
   const systemBeforeFields: typeof bookingFields = [
-    {
-      type: "name",
-      // This is the `name` of the main field
-      name: "name",
-      editable: "system",
-      // This Label is used in Email only as of now.
-      defaultLabel: "your_name",
-      required: true,
-      sources: [
-        {
-          label: "Default",
-          id: "default",
-          type: "default",
-        },
-      ],
-    },
+    requiredSurnameNameField,
     {
       defaultLabel: "email_address",
       type: "email",
@@ -316,6 +344,14 @@ export const ensureBookingInputsHaveSystemFields = ({
     // The public booker now records privacy acknowledgement separately.
     if (field.name === "consent") {
       return { ...field, hidden: true, required: false };
+    }
+
+    if (field.type === "name" && field.name === "name") {
+      return {
+        ...field,
+        ...requiredSurnameNameField,
+        sources: field.sources ?? requiredSurnameNameField.sources,
+      };
     }
 
     return field;
