@@ -363,7 +363,9 @@ const BookerComponent = ({
                 <Header
                   isMyLink={Boolean(username === sessionUsername)}
                   eventSlug={eventSlug}
-                  enabledLayouts={bookerLayouts.enabledLayouts}
+                  enabledLayouts={
+                    bookerLayouts.defaultLayout ? [bookerLayouts.defaultLayout] : bookerLayouts.enabledLayouts
+                  }
                   extraDays={layout === BookerLayouts.COLUMN_VIEW ? columnViewExtraDays.current : extraDays}
                   isMobile={isMobile}
                   nextSlots={nextSlots}

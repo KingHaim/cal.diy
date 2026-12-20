@@ -77,10 +77,7 @@ export const EventMembers = ({
         items={[
           ...orgOrTeamAvatarItem,
           ...shownUsers.map((user) => ({
-            href:
-              isPlatform || isPrivateLink || entity.hideProfileLink
-                ? null
-                : `${WEBAPP_URL}/${user.profile?.username}?redirect=false`,
+            href: isPlatform || isPrivateLink || entity.hideProfileLink ? null : "/",
             alt: user.name || "",
             title: user.name || "",
             image: getUserAvatarUrl(user),

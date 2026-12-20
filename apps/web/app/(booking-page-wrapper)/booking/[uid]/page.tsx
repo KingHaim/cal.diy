@@ -1,9 +1,10 @@
-import { loadTranslations } from "@calcom/i18n/server";
+import process from "node:process";
 import { BookingStatus } from "@calcom/prisma/enums";
+import { BookingLinkLocaleProvider } from "@calcom/web/modules/bookings/lib/BookingLinkLocaleProvider";
+import { resolveBookingLinkLanguage } from "@calcom/web/modules/bookings/lib/bookingLinkLanguage";
 import { buildLegacyCtx } from "@lib/buildLegacyCtx";
 import type { PageProps as _PageProps } from "app/_types";
 import { _generateMetadata } from "app/_utils";
-import { CustomI18nProvider } from "app/CustomI18nProvider";
 import { withAppDirSsr } from "app/WithAppDirSsr";
 import { cookies, headers } from "next/headers";
 import OldPage from "~/bookings/views/bookings-single-view";
@@ -43,17 +44,16 @@ const ServerPage = async ({ params, searchParams }: _PageProps) => {
   const context = buildLegacyCtx(await headers(), await cookies(), await params, await searchParams);
   const props = await getData(context);
 
-  const eventLocale = props.eventType?.interfaceLanguage;
-  if (eventLocale) {
-    const ns = "common";
-    const translations = await loadTranslations(eventLocale, ns);
-    return (
-      <CustomI18nProvider translations={translations} locale={eventLocale} ns={ns}>
-        <OldPage {...props} />
-      </CustomI18nProvider>
-    );
-  }
+  const resolvedSearchParams = await searchParams;
+  const locale = resolveBookingLinkLanguage({
+    queryLang: resolvedSearchParams.lang,
+    slug: props.eventType?.slug,
+    interfaceLanguage: props.eventType?.interfaceLanguage,
+  });
 
-  return <OldPage {...props} />;
+  return BookingLinkLocaleProvider({
+    locale,
+    children: <OldPage {...props} />,
+  });
 };
 export default ServerPage;

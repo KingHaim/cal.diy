@@ -25,6 +25,7 @@ export const getEventTypesFromDB = async (id: number) => {
     select: {
       id: true,
       title: true,
+      slug: true,
       description: true,
       interfaceLanguage: true,
       length: true,

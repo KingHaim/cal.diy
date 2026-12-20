@@ -138,12 +138,14 @@ export const BookingFields = ({
               shouldDirty: true,
             });
             setValue("responses.email", patient.email, { shouldDirty: true });
-            const phoneField = patientContactPhoneField(fields.filter(
-              (field) =>
-                !field.hidden &&
-                field.editable !== "user-readonly" &&
-                (!field.views || field.views.some((view) => view.id === currentView))
-            ));
+            const phoneField = patientContactPhoneField(
+              fields.filter(
+                (field) =>
+                  !field.hidden &&
+                  field.editable !== "user-readonly" &&
+                  (!field.views || field.views.some((view) => view.id === currentView))
+              )
+            );
             if (phoneField) {
               // Clear the previous selection's number when this patient has no saved number.
               setValue(`responses.${phoneField.name}`, patient.phoneNumber || "", { shouldDirty: true });
@@ -175,7 +177,7 @@ export const BookingFields = ({
 
         let readOnly = bookingReadOnly || rescheduleReadOnly;
 
-        let hidden = !!field.hidden;
+        const hidden = !!field.hidden;
         const fieldViews = field.views;
 
         if (fieldViews && !fieldViews.find((view) => view.id === currentView)) {
@@ -203,9 +205,7 @@ export const BookingFields = ({
         }
 
         if (field.name === SystemField.Enum.guests) {
-          readOnly = false;
-          // No matter what user configured for Guests field, we don't show it for dynamic group booking as that doesn't support guests
-          hidden = isDynamicGroupBooking ? true : !!field.hidden;
+          return null;
         }
 
         // We don't show `notes` field during reschedule but since it's a query param we better valid if rescheduleUid brought any bookingData
@@ -280,7 +280,13 @@ export const BookingFields = ({
             className="mb-4"
             field={{ ...fieldWithPrice, hidden }}
             readOnly={readOnly}
-            key={field.type === "phone" && field.name !== SystemField.Enum.smsReminderNumber && field.name !== SystemField.Enum.aiAgentCallPhoneNumber ? `booking-phone-${field.name}-${patientPhoneSelection}` : index}
+            key={
+              field.type === "phone" &&
+              field.name !== SystemField.Enum.smsReminderNumber &&
+              field.name !== SystemField.Enum.aiAgentCallPhoneNumber
+                ? `booking-phone-${field.name}-${patientPhoneSelection}`
+                : index
+            }
             {...(field.name === SystemField.Enum.location && {
               onValueChange: ({ value }) => {
                 syncPhoneFields(value);

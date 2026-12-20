@@ -6,7 +6,7 @@ import { generateMeetingMetadata } from "app/_utils";
 import { withAppDirSsr } from "app/WithAppDirSsr";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
-import type React from "react";
+import { redirect } from "next/navigation";
 import type { PageProps as LegacyPageProps } from "~/users/views/users-public-view";
 import LegacyPage from "~/users/views/users-public-view";
 
@@ -17,6 +17,10 @@ const ServerPage = async ({ params, searchParams }: PageProps): Promise<JSX.Elem
   const props = await getData(
     buildLegacyCtx(await headers(), await cookies(), await params, await searchParams)
   );
+
+  if (!props.isEmbed) {
+    redirect("/");
+  }
 
   return <LegacyPage {...props} />;
 };

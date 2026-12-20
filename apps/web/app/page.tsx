@@ -127,7 +127,7 @@ export default function RootLanding() {
           <>
             <p className="booking-link-sub">{CONTENT[lang].heading}</p>
             {CONTENT[lang].items.map((it) => (
-              <a key={it.slug} className="booking-link-choice" href={`/haimphysio/${it.slug}`}>
+              <a key={it.slug} className="booking-link-choice" href={`/haimphysio/${it.slug}?lang=${lang}`}>
                 {it.label}
               </a>
             ))}

@@ -157,7 +157,7 @@ function BasePhoneInputWeb({
 
 const useDefaultCountry = () => {
   const defaultPhoneCountryFromStore = useBookerStore((state) => state.defaultPhoneCountry);
-  const [defaultCountry, setDefaultCountry] = useState<CountryCode>(defaultPhoneCountryFromStore || "us");
+  const [defaultCountry, setDefaultCountry] = useState<CountryCode>(defaultPhoneCountryFromStore || "es");
   const query = trpc.viewer.public.countryCode.useQuery(undefined, {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -179,11 +179,18 @@ const useDefaultCountry = () => {
       if (isSupportedCountry(data?.countryCode)) {
         setDefaultCountry(data.countryCode.toLowerCase() as CountryCode);
       } else {
-        const navCountry = navigator.language.split("-")[1]?.toUpperCase();
-        if (navCountry && isSupportedCountry(navCountry)) {
-          setDefaultCountry(navCountry.toLowerCase() as CountryCode);
+        const navLanguage = navigator.language.toLowerCase();
+        if (navLanguage.startsWith("es")) {
+          setDefaultCountry("es");
+        } else if (navLanguage.startsWith("fr")) {
+          setDefaultCountry("fr");
         } else {
-          setDefaultCountry("us");
+          const navCountry = navigator.language.split("-")[1]?.toUpperCase();
+          if (navCountry && isSupportedCountry(navCountry)) {
+            setDefaultCountry(navCountry.toLowerCase() as CountryCode);
+          } else {
+            setDefaultCountry("es");
+          }
         }
       }
     },
