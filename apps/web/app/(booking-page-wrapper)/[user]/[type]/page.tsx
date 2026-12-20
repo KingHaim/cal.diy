@@ -1,6 +1,9 @@
 import { WEBAPP_URL } from "@calcom/lib/constants";
 import { BookingLinkLocaleProvider } from "@calcom/web/modules/bookings/lib/BookingLinkLocaleProvider";
-import { resolveBookingLinkLanguage } from "@calcom/web/modules/bookings/lib/bookingLinkLanguage";
+import {
+  bookingLinkDurationTitle,
+  resolveBookingLinkLanguage,
+} from "@calcom/web/modules/bookings/lib/bookingLinkLanguage";
 import { buildLegacyCtx, decodeParams } from "@lib/buildLegacyCtx";
 import { getServerSideProps } from "@server/lib/[user]/[type]/getServerSideProps";
 import type { PageProps } from "app/_types";
@@ -39,7 +42,15 @@ export const generateMetadata = async ({ params, searchParams }: PageProps): Pro
   const { booking, isSEOIndexable = true, eventData } = props;
   const rescheduleUid = booking?.uid;
   const profileName = eventData?.profile?.name ?? "";
-  const title = eventData?.title ?? "";
+  const resolvedSearchParams = await searchParams;
+  const decodedParams = decodeParams(await params);
+  const slug = typeof decodedParams.type === "string" ? decodedParams.type : decodedParams.type?.[0];
+  const locale = resolveBookingLinkLanguage({
+    queryLang: resolvedSearchParams.lang,
+    slug,
+    interfaceLanguage: eventData?.interfaceLanguage,
+  });
+  const title = bookingLinkDurationTitle(slug, locale) ?? eventData?.title ?? "";
   const meeting = {
     title,
     profile: { name: profileName, image: eventData?.profile.image },
@@ -49,7 +60,6 @@ export const generateMetadata = async ({ params, searchParams }: PageProps): Pro
         username: `${user.username}`,
       })) || [],
   };
-  const decodedParams = decodeParams(await params);
   const metadata = await generateMeetingMetadata(
     meeting,
     (t) => `${rescheduleUid && !!booking ? t("reschedule") : ""} ${title} | ${profileName}`,

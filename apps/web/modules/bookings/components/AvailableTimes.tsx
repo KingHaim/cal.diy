@@ -20,6 +20,7 @@ import { AnimatePresence, m } from "framer-motion";
 import { useMemo } from "react";
 import type { Slot } from "~/schedules/lib/types";
 import type { IUseBookingLoadingStates } from "../hooks/useBookings";
+import { bookingLinkWaitlistUrl, isBookingLinkEventSlug } from "../lib/bookingLinkLanguage";
 import { OutOfOfficeInSlots } from "./OutOfOfficeInSlots";
 import { SeatsAvailabilityText } from "./SeatsAvailabilityText";
 
@@ -44,6 +45,7 @@ type TOnTentativeTimeSelect = ({
 
 export type AvailableTimesProps = {
   slots: Slots[string];
+  date?: string | null;
   showTimeFormatToggle?: boolean;
   className?: string;
   // It is called when a slot is selected, but it is not a confirmation and a confirm button will be shown besides it.
@@ -59,7 +61,7 @@ type SlotItemProps = {
   onTentativeTimeSelect?: TOnTentativeTimeSelect;
   showAvailableSeatsCount?: boolean | null;
   event: {
-    data?: Pick<BookerEvent, "length" | "bookingFields" | "price" | "currency" | "metadata"> | null;
+    data?: Pick<BookerEvent, "length" | "bookingFields" | "price" | "currency" | "metadata" | "slug"> | null;
   };
   customClassNames?: string;
   confirmStepClassNames?: {
@@ -257,13 +259,24 @@ const SlotItem = ({
 
 export const AvailableTimes = ({
   slots,
+  date,
   showTimeFormatToggle = true,
   className,
   ...props
 }: AvailableTimesProps) => {
-  const { t } = useLocale();
+  const { t, i18n } = useLocale();
+  const clinicEvent = isBookingLinkEventSlug(props.event.data?.slug);
+  const waitlistHref = clinicEvent
+    ? bookingLinkWaitlistUrl({
+        slug: props.event.data?.slug,
+        date,
+        lang: i18n.language,
+        name: getQueryParam("name"),
+        email: getQueryParam("email"),
+      })
+    : undefined;
 
-  const oooAllDay = slots.every((slot) => slot.away);
+  const oooAllDay = slots.length > 0 && slots.every((slot) => slot.away);
   if (oooAllDay) {
     return <OOOSlot {...slots[0]} />;
   }
@@ -283,6 +296,11 @@ export const AvailableTimes = ({
             <p className={classNames("text-muted", showTimeFormatToggle ? "-mt-1 text-lg" : "text-sm")}>
               {t("all_booked_today")}
             </p>
+            {waitlistHref ? (
+              <a className="booking-link-choice booking-link-waitlist" href={waitlistHref}>
+                {t("visit_waitlist_join")}
+              </a>
+            ) : null}
           </div>
         )}
         {oooBeforeSlots && !oooAfterSlots && <OOOSlot {...slots[0]} />}

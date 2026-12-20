@@ -16,6 +16,7 @@ import { z } from "zod";
 import { isGenericContactPhoneLabel } from "../../lib/bookingLinkLanguage";
 import { patientContactPhoneField } from "../../lib/pastPatients";
 import { PastPatientPicker, PatientBookingContext } from "./PastPatientPicker";
+import { VisitFloorDoorField } from "./VisitFloorDoorField";
 
 type TouchedFields = {
   responses?: Record<string, boolean>;
@@ -284,18 +285,33 @@ export const BookingFields = ({
           }
         }
 
-        return (
+        const isHomeVisitOnly =
+          locations.length === 1 && locations[0]?.type === DefaultEventLocationTypeEnum.AttendeeInPerson;
+        const visitField =
+          field.name === SystemField.Enum.location && isHomeVisitOnly
+            ? { ...fieldWithPrice, label: t("visit_street_address"), labelAsSafeHtml: undefined }
+            : field.name === SystemField.Enum.notes
+              ? {
+                  ...fieldWithPrice,
+                  label: t("visit_access_notes"),
+                  placeholder: t("visit_access_notes_placeholder"),
+                  labelAsSafeHtml: undefined,
+                }
+              : fieldWithPrice;
+
+        const fieldKey =
+          field.type === "phone" &&
+          field.name !== SystemField.Enum.smsReminderNumber &&
+          field.name !== SystemField.Enum.aiAgentCallPhoneNumber
+            ? `booking-phone-${field.name}-${patientPhoneSelection}`
+            : index;
+
+        const fieldNode = (
           <FormBuilderField
             className="mb-4"
-            field={{ ...fieldWithPrice, hidden }}
+            field={{ ...visitField, hidden }}
             readOnly={readOnly}
-            key={
-              field.type === "phone" &&
-              field.name !== SystemField.Enum.smsReminderNumber &&
-              field.name !== SystemField.Enum.aiAgentCallPhoneNumber
-                ? `booking-phone-${field.name}-${patientPhoneSelection}`
-                : index
-            }
+            key={field.name === SystemField.Enum.location ? undefined : fieldKey}
             {...(field.name === SystemField.Enum.location && {
               onValueChange: ({ value }) => {
                 syncPhoneFields(value);
@@ -303,6 +319,17 @@ export const BookingFields = ({
             })}
           />
         );
+
+        if (field.name === SystemField.Enum.location) {
+          return (
+            <div key={fieldKey}>
+              {fieldNode}
+              <VisitFloorDoorField readOnly={readOnly} />
+            </div>
+          );
+        }
+
+        return fieldNode;
       })}
     </div>
   );

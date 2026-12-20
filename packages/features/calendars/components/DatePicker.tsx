@@ -48,12 +48,17 @@ export type DatePickerProps = {
   isCompact?: boolean;
   // Whether to show the no availability dialog
   showNoAvailabilityDialog?: boolean;
+  /** Lets patients open a fully booked future day so the empty state can offer a fallback. */
+  allowUnavailableDates?: boolean;
+  waitlistHref?: string;
+  waitlistLabel?: string;
 };
 
 const Day = ({
   date,
   active,
   disabled,
+  unavailable,
   away,
   emoji,
   customClassName,
@@ -73,21 +78,23 @@ const Day = ({
   showMonthTooltip?: boolean;
   isFirstDayOfNextMonth?: boolean;
   locale: string;
+  unavailable?: boolean;
 }) => {
   const { t } = useLocale();
   const monthLocale = locale || "en";
   const enabledDateButtonEmbedStyles = useEmbedStyles("enabledDateButton");
   const disabledDateButtonEmbedStyles = useEmbedStyles("disabledDateButton");
+  const muted = Boolean(disabled || unavailable);
 
   const buttonContent = (
     <button
       type="button"
-      style={disabled ? { ...disabledDateButtonEmbedStyles } : { ...enabledDateButtonEmbedStyles }}
+      style={muted ? { ...disabledDateButtonEmbedStyles } : { ...enabledDateButtonEmbedStyles }}
       className={classNames(
         "disabled:text-bookinglighter absolute bottom-0 left-0 right-0 top-0 mx-auto w-full cursor-pointer rounded-md border-2 border-transparent text-center text-sm font-medium transition disabled:cursor-default disabled:border-transparent disabled:font-light ",
         active
           ? "bg-brand-default text-brand"
-          : !disabled
+          : !muted
             ? `${
                 !customClassName?.dayActive
                   ? "hover:border-brand-default text-emphasis bg-emphasis"
@@ -96,7 +103,7 @@ const Day = ({
             : `${customClassName ? "" : " text-mute"}`
       )}
       data-testid="day"
-      data-disabled={disabled}
+      data-disabled={muted}
       disabled={disabled}
       {...props}>
       {away && <span data-testid="away-emoji">{emoji}</span>}
@@ -165,6 +172,9 @@ const Days = ({
   periodData,
   isCompact,
   showNoAvailabilityDialog = true,
+  allowUnavailableDates = false,
+  waitlistHref,
+  waitlistLabel,
   ...props
 }: Omit<DatePickerProps, "className" | "weekStart"> & {
   DayComponent?: React.FC<React.ComponentProps<typeof Day>>;
@@ -301,11 +311,20 @@ const Days = ({
       return;
     }
     const firstAvailableDateOfTheMonth = daysToRenderForTheMonth.find((day) => !day.disabled)?.day;
-    const isSelectedDateAvailable = selected
-      ? daysToRenderForTheMonth.some(({ day, disabled }) => {
-          if (day && yyyymmdd(day) === yyyymmdd(selected) && !disabled) return true;
-        })
-      : false;
+    const selectedDayInMonth = selected
+      ? daysToRenderForTheMonth.find(({ day }) => day && yyyymmdd(day) === yyyymmdd(selected))
+      : undefined;
+    const isSelectedDateAvailable = Boolean(selectedDayInMonth && !selectedDayInMonth.disabled);
+    const canKeepUnavailableSelection = Boolean(
+      allowUnavailableDates &&
+        selectedDayInMonth?.day &&
+        selectedDayInMonth.disabled &&
+        !selectedDayInMonth.day.isBefore(dayjs(), "day")
+    );
+    if (canKeepUnavailableSelection && selected) {
+      props.onChange(dayjs(selected), true);
+      return;
+    }
     if (!isSelectedDateAvailable && firstAvailableDateOfTheMonth) {
       // If selected date not available in the month, select the first available date of the month
       const shouldOmitUpdatingParams = selected?.isValid() ? false : true; // In case a date is selected and it is not available, then we have to change search params
@@ -314,7 +333,7 @@ const Days = ({
     if (isSelectedDateAvailable) {
       props.onChange(dayjs(selected), true);
     }
-    if (!firstAvailableDateOfTheMonth) {
+    if (!firstAvailableDateOfTheMonth && !allowUnavailableDates) {
       props.onChange(null);
     }
   };
@@ -345,7 +364,8 @@ const Days = ({
                 props.onChange(day);
                 props?.scrollToTimeSlots?.();
               }}
-              disabled={disabled}
+              disabled={disabled && !(allowUnavailableDates && !day.isBefore(dayjs(), "day"))}
+              unavailable={Boolean(allowUnavailableDates && disabled && !day.isBefore(dayjs(), "day"))}
               active={isActive(day)}
               away={away}
               emoji={emoji}
@@ -366,6 +386,8 @@ const Days = ({
             nextMonthButton={nextMonthButton}
             browsingDate={browsingDate}
             periodData={periodData}
+            waitlistHref={waitlistHref}
+            waitlistLabel={waitlistLabel}
           />
         )}
     </>

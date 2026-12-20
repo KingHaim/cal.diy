@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 import { useMemo } from "react";
 import { shallow } from "zustand/shallow";
+import { BOOKING_LINK_TIMEZONE, isBookingLinkEventSlug } from "../lib/bookingLinkLanguage";
 import { EventDetails } from "./event-meta/Details";
 
 const LoadingState = (): JSX.Element => {
@@ -51,6 +52,7 @@ type SlotSelectionModalHeaderProps = {
     | "requiresConfirmation"
     | "recurringEvent"
     | "enablePerHostLocations"
+    | "slug"
   > | null;
   isPlatform?: boolean;
   timeZones?: Timezone[];
@@ -74,6 +76,7 @@ export const SlotSelectionModalHeader = ({
     () => (isPlatform ? [PlatformTimezoneSelect] : [WebTimezoneSelect]),
     [isPlatform]
   );
+  const clinicEvent = isBookingLinkEventSlug(event?.slug);
 
   const formattedDate = useMemo(() => {
     if (!selectedDate) return { dayOfWeek: "", fullDate: "" };
@@ -105,31 +108,35 @@ export const SlotSelectionModalHeader = ({
 
         <div className="mb-0 flex items-center gap-2 text-default text-sm">
           <GlobeIcon className="h-4 w-4 shrink-0 text-subtle" />
-          {TimezoneSelect && (
-            <span className="-mt-[2px] flex h-6 min-w-32 max-w-full items-center justify-start">
-              <TimezoneSelect
-                timeZones={timeZones}
-                menuPosition="fixed"
-                classNames={{
-                  control: () =>
-                    "min-h-0! p-0 w-full border-0 bg-transparent focus-within:ring-0 shadow-none!",
-                  menu: () => "w-64! max-w-[90vw] mb-1",
-                  singleValue: () => "text-text py-1",
-                  indicatorsContainer: () => "ml-auto",
-                  container: () => "max-w-full",
-                }}
-                value={
-                  event?.lockTimeZoneToggleOnBookingPage
-                    ? event.lockedTimeZone || CURRENT_TIMEZONE
-                    : timezone || CURRENT_TIMEZONE
-                }
-                onChange={({ value }) => {
-                  setTimezone(value);
-                  setBookerStoreTimezone(value);
-                }}
-                isDisabled={event?.lockTimeZoneToggleOnBookingPage}
-              />
-            </span>
+          {clinicEvent ? (
+            <span className="text-sm">{BOOKING_LINK_TIMEZONE}</span>
+          ) : (
+            TimezoneSelect && (
+              <span className="-mt-[2px] flex h-6 min-w-32 max-w-full items-center justify-start">
+                <TimezoneSelect
+                  timeZones={timeZones}
+                  menuPosition="fixed"
+                  classNames={{
+                    control: () =>
+                      "min-h-0! p-0 w-full border-0 bg-transparent focus-within:ring-0 shadow-none!",
+                    menu: () => "w-64! max-w-[90vw] mb-1",
+                    singleValue: () => "text-text py-1",
+                    indicatorsContainer: () => "ml-auto",
+                    container: () => "max-w-full",
+                  }}
+                  value={
+                    event?.lockTimeZoneToggleOnBookingPage
+                      ? event.lockedTimeZone || CURRENT_TIMEZONE
+                      : timezone || CURRENT_TIMEZONE
+                  }
+                  onChange={({ value }) => {
+                    setTimezone(value);
+                    setBookerStoreTimezone(value);
+                  }}
+                  isDisabled={event?.lockTimeZoneToggleOnBookingPage}
+                />
+              </span>
+            )
           )}
         </div>
       </div>

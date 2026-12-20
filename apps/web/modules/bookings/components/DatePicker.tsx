@@ -1,18 +1,17 @@
-import { shallow } from "zustand/shallow";
-
 import type { Dayjs } from "@calcom/dayjs";
 import dayjs from "@calcom/dayjs";
+import { useSlotsViewOnSmallScreen } from "@calcom/embed-core/embed-iframe";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import type { DatePickerClassNames } from "@calcom/features/bookings/Booker/types";
+import type { Slots } from "@calcom/features/bookings/types";
 import { DatePicker as DatePickerComponent } from "@calcom/features/calendars/components/DatePicker";
-import { useNonEmptyScheduleDays } from "@calcom/web/modules/schedules/hooks/useNonEmptyScheduleDays";
 import { weekdayToWeekIndex } from "@calcom/lib/dayjs";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import type { User } from "@calcom/prisma/client";
 import type { PeriodData } from "@calcom/types/Event";
-import { useSlotsViewOnSmallScreen } from "@calcom/embed-core/embed-iframe";
-
-import type { Slots } from "@calcom/features/bookings/types";
+import { useNonEmptyScheduleDays } from "@calcom/web/modules/schedules/hooks/useNonEmptyScheduleDays";
+import { shallow } from "zustand/shallow";
+import { bookingLinkWaitlistUrl, isBookingLinkEventSlug } from "../lib/bookingLinkLanguage";
 
 const useMoveToNextMonthOnNoAvailability = ({
   browsingDate,
@@ -63,6 +62,7 @@ export const DatePicker = ({
 }: {
   event: {
     data?: {
+      slug?: string | null;
       subsetOfUsers: Pick<User, "weekStart">[];
       periodType?: PeriodData["periodType"];
       periodStartDate?: PeriodData["periodStartDate"];
@@ -78,11 +78,19 @@ export const DatePicker = ({
   showNoAvailabilityDialog?: boolean;
   onDateChange?: () => void;
 }) => {
-  const { i18n } = useLocale();
+  const { i18n, t } = useLocale();
   const [month, selectedDate, layout] = useBookerStoreContext(
     (state) => [state.month, state.selectedDate, state.layout],
     shallow
   );
+  const clinicEvent = isBookingLinkEventSlug(event.data?.slug);
+  const waitlistHref = clinicEvent
+    ? bookingLinkWaitlistUrl({
+        slug: event.data?.slug,
+        date: selectedDate,
+        lang: i18n.language,
+      })
+    : undefined;
 
   const [setSelectedDate, setMonth, setDayCount] = useBookerStoreContext(
     (state) => [state.setSelectedDate, state.setMonth, state.setDayCount],
@@ -166,6 +174,9 @@ export const DatePicker = ({
       periodData={periodData}
       isCompact={isCompact}
       showNoAvailabilityDialog={showNoAvailabilityDialog}
+      allowUnavailableDates={clinicEvent}
+      waitlistHref={waitlistHref}
+      waitlistLabel={clinicEvent ? t("visit_waitlist_join") : undefined}
     />
   );
 };

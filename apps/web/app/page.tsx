@@ -19,14 +19,10 @@ const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: "fr", label: "Français", flag: "🇫🇷" },
 ];
 
-const CONTENT: Record<
-  Lang,
-  { context: string; back: string; waitlist: string; items: { label: string; slug: string }[] }
-> = {
+const CONTENT: Record<Lang, { context: string; back: string; items: { label: string; slug: string }[] }> = {
   en: {
     context: "Home visit in Estepona. Choose a duration.",
     back: "← Change language",
-    waitlist: "Fully booked? Join the waiting list →",
     items: [
       { label: "1 hour", slug: "physiotherapy-session" },
       { label: "2 hours", slug: "120-minutes-session" },
@@ -36,7 +32,6 @@ const CONTENT: Record<
   es: {
     context: "Visita a domicilio en Estepona. Elige una duración.",
     back: "← Cambiar idioma",
-    waitlist: "¿Completo? Únete a la lista de espera →",
     items: [
       { label: "1 hora", slug: "sesion-de-1-hora" },
       { label: "2 horas", slug: "sesion-de-2-horas" },
@@ -46,7 +41,6 @@ const CONTENT: Record<
   fr: {
     context: "Visite à domicile à Estepona. Choisissez une durée.",
     back: "← Changer de langue",
-    waitlist: "Complet ? Rejoignez la liste d'attente →",
     items: [
       { label: "1 heure", slug: "seance-d-1-heure" },
       { label: "2 heures", slug: "seance-de-2-heures" },
@@ -143,9 +137,6 @@ export default function RootLanding() {
           </>
         )}
 
-        <a className="booking-link-waitlist" href="https://waitlist.haimphysio.com">
-          {CONTENT[lang ?? "en"].waitlist}
-        </a>
         <nav className="booking-link-legal" aria-label="Legal">
           {LEGAL_LINKS[lang ?? "en"].map(([href, label]) => (
             <a key={href} href={href}>

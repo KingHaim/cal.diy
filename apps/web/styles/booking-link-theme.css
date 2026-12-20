@@ -336,6 +336,38 @@ body:has(.legal-document) {
   color: var(--bl-tx3) !important;
 }
 
+.booking-link-shell button[data-testid="day"][data-disabled="true"]:not(:disabled) {
+  cursor: pointer;
+}
+
+.booking-link-shell [data-testid="no-slots-available"] {
+  border-radius: 18px !important;
+  border-color: var(--bl-line) !important;
+  background: transparent !important;
+}
+
+.booking-link-shell [data-testid="no-slots-available"] .booking-link-waitlist {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--bl-line2);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--bl-tx);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.booking-link-shell [data-testid="no-slots-available"] .booking-link-waitlist:hover {
+  background: var(--bl-s3);
+  border-color: var(--bl-hover-line);
+  color: var(--bl-tx);
+}
+
 .booking-link-shell [data-testid="time"] {
   border-radius: 10px !important;
   border-color: var(--bl-line2) !important;

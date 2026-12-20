@@ -29,6 +29,7 @@ import { useVerifyCode } from "../hooks/useVerifyCode";
 import { useVerifyEmail } from "../hooks/useVerifyEmail";
 import { PatientBookingContext } from "./BookEventForm/PastPatientPicker";
 import { Booker as BookerComponent } from "./Booker";
+import { BookingLinkTimeDefaults } from "./BookingLinkTimeDefaults";
 
 export type BookerWebWrapperAtomProps = BookerProps & {
   canBookForPatient?: boolean;
@@ -238,7 +239,12 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
     />
   );
 
-  return <PatientBookingContext.Provider value={patientBooking}>{booker}</PatientBookingContext.Provider>;
+  return (
+    <PatientBookingContext.Provider value={patientBooking}>
+      <BookingLinkTimeDefaults slug={event.data?.slug ?? props.eventSlug} />
+      {booker}
+    </PatientBookingContext.Provider>
+  );
 };
 
 export const BookerWebWrapper = (props: BookerWebWrapperAtomProps) => {

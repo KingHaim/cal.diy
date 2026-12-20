@@ -1,7 +1,7 @@
 import { Timezone as PlatformTimezoneSelect } from "@calcom/atoms/timezone";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
-import { useBookerTime } from "@calcom/features/bookings/Booker/hooks/useBookerTime";
 import { fadeInUp } from "@calcom/features/bookings/Booker/config";
+import { useBookerTime } from "@calcom/features/bookings/Booker/hooks/useBookerTime";
 import type { Timezone } from "@calcom/features/bookings/Booker/types";
 import { FromToTime } from "@calcom/features/bookings/Booker/utils/dates";
 import { useTimePreferences } from "@calcom/features/bookings/lib";
@@ -18,6 +18,11 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo } from "react";
 import { shallow } from "zustand/shallow";
 import i18nConfigration from "../../../../../i18n.json";
+import {
+  BOOKING_LINK_TIMEZONE,
+  bookingLinkDurationHours,
+  isBookingLinkEventSlug,
+} from "../lib/bookingLinkLanguage";
 import { EventDetails, EventMembers, EventMetaSkeleton, EventTitle } from "./event-meta";
 import { ScrollableWithGradients } from "./ScrollableWithGradients";
 
@@ -70,6 +75,7 @@ export const EventMeta = ({
     | "entity"
     | "description"
     | "title"
+    | "slug"
     | "metadata"
     | "locations"
     | "currency"
@@ -154,6 +160,17 @@ export const EventMeta = ({
     EventTypeAutoTranslatedField.TITLE,
     userLocale
   );
+  const clinicEvent = isBookingLinkEventSlug(event?.slug);
+  const durationHours = bookingLinkDurationHours(event?.slug);
+  const durationTitleKey =
+    durationHours === 1
+      ? "visit_duration_1h"
+      : durationHours === 2
+        ? "visit_duration_2h"
+        : durationHours === 3
+          ? "visit_duration_3h"
+          : null;
+  const eventTitle = durationTitleKey ? t(durationTitleKey) : (translatedTitle ?? event?.title);
 
   return (
     <div className={`${classNames?.eventMetaContainer || ""} relative z-10 p-6`} data-testid="event-meta">
@@ -173,10 +190,8 @@ export const EventMeta = ({
             roundRobinHideOrgAndTeam={roundRobinHideOrgAndTeam}
             hideOrgTeamAvatar={hideOrgTeamAvatar}
           />
-          <EventTitle className={`${classNames?.eventMetaTitle} my-2`}>
-            {translatedTitle ?? event?.title}
-          </EventTitle>
-          {(event.description || translatedDescription) && (
+          <EventTitle className={`${classNames?.eventMetaTitle} my-2`}>{eventTitle}</EventTitle>
+          {!clinicEvent && (event.description || translatedDescription) && (
             <EventMetaBlock data-testid="event-meta-description" contentClassName="mb-8">
               <ScrollableWithGradients
                 className="wrap-break-word scroll-bar max-h-[180px] max-w-full overflow-y-auto pr-4"
@@ -219,11 +234,15 @@ export const EventMeta = ({
             )}
             <EventDetails event={event} />
             <EventMetaBlock
-              className="cursor-pointer [&_.current-timezone:before]:focus-within:opacity-100 [&_.current-timezone:before]:hover:opacity-100"
+              className={
+                clinicEvent
+                  ? undefined
+                  : "cursor-pointer [&_.current-timezone:before]:focus-within:opacity-100 [&_.current-timezone:before]:hover:opacity-100"
+              }
               contentClassName="relative max-w-[90%]"
               icon="globe">
-              {bookerState === "booking" ? (
-                <>{timezone}</>
+              {clinicEvent || bookerState === "booking" ? (
+                <>{clinicEvent ? BOOKING_LINK_TIMEZONE : timezone}</>
               ) : (
                 <span
                   className={`current-timezone before:bg-subtle min-w-32 -mt-[2px] flex h-6 max-w-full items-center justify-start before:absolute before:inset-0 before:bottom-[-3px] before:left-[-30px] before:top-[-3px] before:w-[calc(100%+35px)] before:rounded-md before:py-3 before:opacity-0 before:transition-opacity ${

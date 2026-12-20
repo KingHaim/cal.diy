@@ -1,24 +1,23 @@
-import { useCallback, useMemo, useRef } from "react";
-
 import dayjs from "@calcom/dayjs";
-import {
-  AvailableTimes,
-  AvailableTimesSkeleton,
-} from "@calcom/web/modules/bookings/components/AvailableTimes";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
-import type { IUseBookingLoadingStates } from "../hooks/useBookings";
+import { getQueryParam } from "@calcom/features/bookings/Booker/utils/query-param";
 import type { BookerEvent } from "@calcom/features/bookings/types";
-import type { Slot } from "~/schedules/lib/types";
-import { useNonEmptyScheduleDays } from "@calcom/web/modules/schedules/hooks/useNonEmptyScheduleDays";
-import { useSlotsForAvailableDates } from "@calcom/web/modules/schedules/hooks/useSlotsForDate";
 import { PUBLIC_INVALIDATE_AVAILABLE_SLOTS_ON_BOOKING_FORM } from "@calcom/lib/constants";
 import { localStorage } from "@calcom/lib/webstorage";
 import { BookerLayouts } from "@calcom/prisma/zod-utils";
 import classNames from "@calcom/ui/classNames";
-
+import {
+  AvailableTimes,
+  AvailableTimesSkeleton,
+} from "@calcom/web/modules/bookings/components/AvailableTimes";
 import { AvailableTimesHeader } from "@calcom/web/modules/bookings/components/AvailableTimesHeader";
 import type { useScheduleForEventReturnType } from "@calcom/web/modules/schedules/hooks/useEvent";
-import { getQueryParam } from "@calcom/features/bookings/Booker/utils/query-param";
+import { useNonEmptyScheduleDays } from "@calcom/web/modules/schedules/hooks/useNonEmptyScheduleDays";
+import { useSlotsForAvailableDates } from "@calcom/web/modules/schedules/hooks/useSlotsForDate";
+import { useCallback, useMemo, useRef } from "react";
+import type { Slot } from "~/schedules/lib/types";
+import type { IUseBookingLoadingStates } from "../hooks/useBookings";
+import { isBookingLinkEventSlug } from "../lib/bookingLinkLanguage";
 
 type AvailableTimeSlotsProps = {
   extraDays?: number;
@@ -28,7 +27,7 @@ type AvailableTimeSlotsProps = {
   seatsPerTimeSlot?: number | null;
   showAvailableSeatsCount?: boolean | null;
   event: {
-    data?: Pick<BookerEvent, "length" | "bookingFields" | "price" | "currency" | "metadata"> | null;
+    data?: Pick<BookerEvent, "length" | "bookingFields" | "price" | "currency" | "metadata" | "slug"> | null;
   };
   customClassNames?: {
     availableTimeSlotsContainer?: string;
@@ -87,6 +86,7 @@ export const AvailableTimeSlots = ({
   const date = selectedDate || dayjs().format("YYYY-MM-DD");
   const [layout] = useBookerStoreContext((state) => [state.layout]);
   const isColumnView = layout === BookerLayouts.COLUMN_VIEW;
+  const clinicEvent = isBookingLinkEventSlug(props.event.data?.slug);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { setTentativeSelectedTimeslots, tentativeSelectedTimeslots } = useBookerStoreContext((state) => ({
     setTentativeSelectedTimeslots: state.setTentativeSelectedTimeslots,
@@ -213,7 +213,7 @@ export const AvailableTimeSlots = ({
                 }}
                 key={slots.date}
                 date={dayjs(slots.date)}
-                showTimeFormatToggle={!isColumnView && !isOOODay}
+                showTimeFormatToggle={!isColumnView && !isOOODay && !clinicEvent}
                 availableMonth={
                   dayjs(selectedDate).format("MM") !== dayjs(slots.date).format("MM")
                     ? dayjs(slots.date).format("MMM")
@@ -241,7 +241,8 @@ export const AvailableTimeSlots = ({
               <AvailableTimes
                 className={customClassNames?.availableTimeSlotsContainer}
                 customClassNames={customClassNames?.availableTimes}
-                showTimeFormatToggle={!isColumnView}
+                date={slots.date}
+                showTimeFormatToggle={!isColumnView && !clinicEvent}
                 onTimeSelect={onTimeSelect}
                 onTentativeTimeSelect={onTentativeTimeSelect}
                 unavailableTimeSlots={unavailableTimeSlots}
