@@ -8,32 +8,48 @@ type FixtureConfig = {
 };
 type FixtureBooking = { eventTypeId?: unknown; responses?: unknown; start?: unknown; end?: unknown };
 type FixtureDecision = "not_applicable" | "ready" | "signature_required";
-type Archive = (input: { draftRef: string; version: string; pdf: Uint8Array }) => Promise<"pending" | "filed">;
+type Archive = (input: {
+  draftRef: string;
+  version: string;
+  pdf: Uint8Array;
+}) => Promise<"pending" | "filed">;
 
-const FIXTURE_VERSION = "fixture-home-2";
+const FIXTURE_VERSION = "fixture-home-3";
 const FIXTURE_EMAIL = "consent-fixture@example.invalid";
 const MAX_AGE_SECONDS = 300;
 
 function isFixture(config: FixtureConfig, booking: FixtureBooking) {
   const { eventTypeId } = config;
-  return config.nodeEnv === "test" && config.enabled === "1" &&
-    !!eventTypeId && /^[1-9][0-9]{0,9}$/.test(eventTypeId) &&
+  return (
+    config.nodeEnv === "test" &&
+    config.enabled === "1" &&
+    !!eventTypeId &&
+    /^[1-9][0-9]{0,9}$/.test(eventTypeId) &&
     booking.eventTypeId === Number(eventTypeId) &&
-    !!booking.responses && typeof booking.responses === "object" &&
-    "email" in booking.responses && booking.responses.email === FIXTURE_EMAIL;
+    !!booking.responses &&
+    typeof booking.responses === "object" &&
+    "email" in booking.responses &&
+    booking.responses.email === FIXTURE_EMAIL
+  );
 }
 
 function binding(config: FixtureConfig, booking: FixtureBooking, draftRef: string, expires: number) {
   if (
-    !config.secret || !/^[a-zA-Z0-9_-]{43,128}$/.test(config.secret) ||
-    !/^[a-zA-Z0-9_-]{16,100}$/.test(draftRef) || !Number.isSafeInteger(expires) ||
-    typeof booking.start !== "string" || typeof booking.end !== "string"
-  ) return;
+    !config.secret ||
+    !/^[a-zA-Z0-9_-]{43,128}$/.test(config.secret) ||
+    !/^[a-zA-Z0-9_-]{16,100}$/.test(draftRef) ||
+    !Number.isSafeInteger(expires) ||
+    typeof booking.start !== "string" ||
+    typeof booking.end !== "string"
+  )
+    return;
   const start = Date.parse(booking.start);
   const end = Date.parse(booking.end);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
   return createHmac("sha256", config.secret)
-    .update(JSON.stringify([FIXTURE_VERSION, config.eventTypeId, FIXTURE_EMAIL, start, end, draftRef, expires]))
+    .update(
+      JSON.stringify([FIXTURE_VERSION, config.eventTypeId, FIXTURE_EMAIL, start, end, draftRef, expires])
+    )
     .digest();
 }
 
@@ -79,8 +95,12 @@ export function verifiedFixtureBookingKey(config: FixtureConfig, ticket: string 
   if (typeof ticket !== "string") throw new Error("Missing verified consent receipt");
   const [draftRef] = ticket.split(".");
   if (!draftRef) throw new Error("Missing verified consent draft");
-  return "consent-fixture:" + createHash("sha256")
-    .update(JSON.stringify([config.eventTypeId, draftRef])).digest("hex");
+  return (
+    "consent-fixture:" +
+    createHash("sha256")
+      .update(JSON.stringify([config.eventTypeId, draftRef]))
+      .digest("hex")
+  );
 }
 
 export async function saveFixtureBookingOnce<Saved, Created>(
