@@ -10,11 +10,16 @@ import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { markdownToSafeHTML } from "@calcom/lib/markdownToSafeHTML";
 import type { RouterOutputs } from "@calcom/trpc/react";
 import { FormBuilderField } from "@calcom/web/modules/form-builder/components/FormBuilderField";
-import { useContext, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
 import { isGenericContactPhoneLabel } from "../../lib/bookingLinkLanguage";
 import { patientContactPhoneField } from "../../lib/pastPatients";
+import {
+  clearRememberedBookingContact,
+  isBlankRememberedPhone,
+  readRememberedBookingContact,
+} from "../../lib/rememberedBookingContact";
 import { PastPatientPicker, PatientBookingContext } from "./PastPatientPicker";
 import { VisitFloorDoorField } from "./VisitFloorDoorField";
 
@@ -45,9 +50,12 @@ export const BookingFields = ({
   paymentCurrency?: string;
 }) => {
   const { t, i18n } = useLocale();
-  const { watch, setValue, formState } = useFormContext();
+  const { watch, setValue, getValues, formState } = useFormContext();
   const allowPatientPicker = useContext(PatientBookingContext);
   const [patientPhoneSelection, setPatientPhoneSelection] = useState(0);
+  const [rememberedCleared, setRememberedCleared] = useState(false);
+  const watchedEmail = watch("responses.email");
+  const watchedName = watch("responses.name");
   const locationResponse = watch("responses.location");
   const currentView = rescheduleUid ? "reschedule" : "";
   // Identify all phone fields (except location field)
@@ -58,6 +66,59 @@ export const BookingFields = ({
 
   // Track last synced value to avoid redundant updates
   const lastSyncedPhoneRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (rescheduleUid || allowPatientPicker || rememberedCleared) return;
+    const remembered = readRememberedBookingContact();
+    if (!remembered) return;
+
+    const currentName = getValues("responses.name");
+    const currentFirstName =
+      currentName && typeof currentName === "object" && "firstName" in currentName
+        ? String(currentName.firstName || "")
+        : "";
+    const currentLastName =
+      currentName && typeof currentName === "object" && "lastName" in currentName
+        ? String(currentName.lastName || "")
+        : "";
+    const currentEmail = String(getValues("responses.email") || "");
+    const currentAddress = getValues("responses.location");
+    const currentAddressValue =
+      currentAddress && typeof currentAddress === "object" && "optionValue" in currentAddress
+        ? String(currentAddress.optionValue || "")
+        : "";
+    const phoneField = patientContactPhoneField(fields);
+    const currentPhone = phoneField ? getValues(`responses.${phoneField.name}`) : "";
+    const formLooksEmpty =
+      !currentFirstName.trim() &&
+      !currentLastName.trim() &&
+      !currentEmail.trim() &&
+      !currentAddressValue.trim() &&
+      isBlankRememberedPhone(currentPhone);
+    if (!formLooksEmpty) return;
+
+    setValue("responses.name", { firstName: remembered.firstName, lastName: remembered.lastName });
+    setValue("responses.email", remembered.email);
+    if (phoneField) setValue(`responses.${phoneField.name}`, remembered.phone);
+    if (locations.some((location) => location.type === DefaultEventLocationTypeEnum.AttendeeInPerson)) {
+      setValue("responses.location", {
+        value: DefaultEventLocationTypeEnum.AttendeeInPerson,
+        optionValue: remembered.address,
+      });
+    }
+    if (remembered.floorDoor) setValue("responses.floorDoor", remembered.floorDoor);
+    setPatientPhoneSelection((selection) => selection + 1);
+  }, [
+    allowPatientPicker,
+    fields,
+    getValues,
+    locations,
+    rememberedCleared,
+    rescheduleUid,
+    setValue,
+    watchedEmail,
+    watchedName,
+  ]);
 
   // Event-driven sync function
   const syncPhoneFields = (locationValue: unknown) => {
@@ -127,10 +188,55 @@ export const BookingFields = ({
     };
   };
 
+  const clearRememberedContact = () => {
+    setRememberedCleared(true);
+    clearRememberedBookingContact();
+    setValue("responses.name", { firstName: "", lastName: "" });
+    setValue("responses.email", "");
+    const phoneField = patientContactPhoneField(fields);
+    if (phoneField) setValue(`responses.${phoneField.name}`, "");
+    if (locations.some((location) => location.type === DefaultEventLocationTypeEnum.AttendeeInPerson)) {
+      setValue("responses.location", {
+        value: DefaultEventLocationTypeEnum.AttendeeInPerson,
+        optionValue: "",
+      });
+    }
+    setValue("responses.floorDoor", "");
+    setPatientPhoneSelection((selection) => selection + 1);
+  };
+
+  const rememberedContact =
+    rememberedCleared || rescheduleUid || allowPatientPicker || typeof window === "undefined"
+      ? null
+      : readRememberedBookingContact();
+  const currentRememberedName = watchedName;
+  const currentRememberedFirstName =
+    currentRememberedName && typeof currentRememberedName === "object" && "firstName" in currentRememberedName
+      ? String(currentRememberedName.firstName || "").trim()
+      : "";
+  const currentRememberedLastName =
+    currentRememberedName && typeof currentRememberedName === "object" && "lastName" in currentRememberedName
+      ? String(currentRememberedName.lastName || "").trim()
+      : "";
+  const showRememberedContact = Boolean(
+    rememberedContact &&
+      currentRememberedFirstName === rememberedContact.firstName &&
+      currentRememberedLastName === rememberedContact.lastName &&
+      String(watchedEmail || "").trim() === rememberedContact.email
+  );
+
   return (
     // TODO: It might make sense to extract this logic into BookingFields config, that would allow to quickly configure system fields and their editability in fresh booking and reschedule booking view
     // The logic here intends to make modifications to booking fields based on the way we want to specifically show Booking Form
     <div>
+      {showRememberedContact && !rescheduleUid && !allowPatientPicker ? (
+        <div className="mb-4 text-default text-sm">
+          <p>{t("remembered_booking_contact")}</p>
+          <button type="button" className="mt-1 underline" onClick={clearRememberedContact}>
+            {t("clear_remembered_booking_contact")}
+          </button>
+        </div>
+      ) : null}
       {allowPatientPicker && !rescheduleUid && !isDynamicGroupBooking && (
         <PastPatientPicker
           onSelect={(patient) => {

@@ -119,7 +119,7 @@ const enPrivacy: LegalDocument = {
   version,
   title: "Privacy Policy",
   updatedLabel: "Last updated",
-  updated: "17 December 2026",
+  updated: "20 December 2026",
   sections: [
     {
       id: "controller",
@@ -290,7 +290,7 @@ const enPrivacy: LegalDocument = {
       id: "cookies",
       title: "Cookies",
       paragraphs: [
-        "The public booking pages use only cookies and storage that are needed to run the page, such as a sign-in cookie for my own account and a saved time zone. I do not use advertising cookies. Details are in the Cookie Policy. Optional analytics are not switched on for these pages.",
+        "The public booking pages use only cookies and storage that are needed to run the page, such as a sign-in cookie for my own account, a saved time zone, and contact details remembered on your device after a booking. I do not use advertising cookies. Details are in the Cookie Policy. Optional analytics are not switched on for these pages.",
       ],
     },
     {
@@ -394,7 +394,7 @@ const enCookies: LegalDocument = {
   version,
   title: "Cookie Policy",
   updatedLabel: "Last updated",
-  updated: "17 December 2026",
+  updated: "20 December 2026",
   sections: [
     {
       id: "what",
@@ -415,14 +415,14 @@ const enCookies: LegalDocument = {
       id: "storage",
       title: "Local storage",
       paragraphs: [
-        "The booking page may save your chosen time zone and time format in the browser (timeOption.preferredTimeZone) so that the times stay as you left them. It may also remember whether the calendar overlay was opened. This stays on your device. It is not sent to an advertising network.",
+        "The booking page may save your chosen time zone and time format in the browser (timeOption.preferredTimeZone) so that the times stay as you left them. It may also remember whether the calendar overlay was opened. After a successful booking, it may remember your name, email, telephone number and visit address in this browser so the next booking on this device can fill those fields. You can clear that saved contact from the booking form. This stays on your device. It is not sent to an advertising network.",
       ],
     },
     {
       id: "manage",
       title: "How to limit storage",
       paragraphs: [
-        "You can delete cookies and site data in your browser settings. If you delete the sign-in cookie, I will need to sign in again. Deleting the time-zone entry only resets the clock display.",
+        "You can delete cookies and site data in your browser settings. If you delete the sign-in cookie, I will need to sign in again. Deleting the time-zone entry only resets the clock display. Clearing the saved booking contact removes the name, email, telephone and address remembered for the next visit.",
       ],
     },
     {
@@ -528,7 +528,7 @@ const esPrivacy: LegalDocument = {
   version,
   title: "Política de privacidad",
   updatedLabel: "Última actualización",
-  updated: "17 de diciembre de 2026",
+  updated: "20 de diciembre de 2026",
   sections: [
     {
       id: "controller",
@@ -699,7 +699,7 @@ const esPrivacy: LegalDocument = {
       id: "cookies",
       title: "Cookies",
       paragraphs: [
-        "Las páginas públicas de reserva solo usan cookies y almacenamiento necesarios para funcionar, como la cookie de sesión de mi propia cuenta y la zona horaria guardada. No uso cookies publicitarias. El detalle está en la Política de cookies. La analítica opcional no está activada en estas páginas.",
+        "Las páginas públicas de reserva solo usan cookies y almacenamiento necesarios para funcionar, como la cookie de sesión de mi propia cuenta, la zona horaria guardada y los datos de contacto recordados en su dispositivo después de una reserva. No uso cookies publicitarias. El detalle está en la Política de cookies. La analítica opcional no está activada en estas páginas.",
       ],
     },
     {
@@ -803,7 +803,7 @@ const esCookies: LegalDocument = {
   version,
   title: "Política de cookies",
   updatedLabel: "Última actualización",
-  updated: "17 de diciembre de 2026",
+  updated: "20 de diciembre de 2026",
   sections: [
     {
       id: "what",
@@ -824,14 +824,14 @@ const esCookies: LegalDocument = {
       id: "storage",
       title: "Almacenamiento local",
       paragraphs: [
-        "La página puede guardar en su navegador la zona horaria y el formato de hora elegidos (timeOption.preferredTimeZone), y si abrió la vista de calendario. Esos datos permanecen en su dispositivo. No se envían a una red publicitaria.",
+        "La página puede guardar en su navegador la zona horaria y el formato de hora elegidos (timeOption.preferredTimeZone), y si abrió la vista de calendario. Después de una reserva confirmada, también puede recordar en este navegador su nombre, correo, teléfono y dirección de la visita, para rellenar esos campos en la siguiente reserva de este dispositivo. Puede borrar esos datos guardados desde el formulario de reserva. Permanecen en su dispositivo. No se envían a una red publicitaria.",
       ],
     },
     {
       id: "manage",
       title: "Cómo limitar el almacenamiento",
       paragraphs: [
-        "Puede borrar las cookies y los datos del sitio en el navegador. Si borra la cookie de sesión, tendré que volver a iniciar sesión. Borrar la zona horaria solo restablece la presentación de las horas.",
+        "Puede borrar las cookies y los datos del sitio en el navegador. Si borra la cookie de sesión, tendré que volver a iniciar sesión. Borrar la zona horaria solo restablece la presentación de las horas. Borrar los datos de reserva guardados elimina el nombre, el correo, el teléfono y la dirección recordados para la siguiente visita.",
       ],
     },
     {
@@ -937,7 +937,7 @@ const frPrivacy: LegalDocument = {
   version,
   title: "Politique de confidentialité",
   updatedLabel: "Dernière mise à jour",
-  updated: "17 décembre 2026",
+  updated: "20 décembre 2026",
   sections: [
     {
       id: "controller",
@@ -1108,7 +1108,7 @@ const frPrivacy: LegalDocument = {
       id: "cookies",
       title: "Cookies",
       paragraphs: [
-        "Les pages publiques de réservation n'utilisent que des cookies et un stockage nécessaires au fonctionnement, comme le cookie de session de mon propre compte et le fuseau horaire enregistré. Je n'utilise pas de cookies publicitaires. Le détail figure dans la Politique relative aux cookies. L'analytique facultative n'est pas activée sur ces pages.",
+        "Les pages publiques de réservation n'utilisent que des cookies et un stockage nécessaires au fonctionnement, comme le cookie de session de mon propre compte, le fuseau horaire enregistré et les coordonnées mémorisées sur votre appareil après une réservation. Je n'utilise pas de cookies publicitaires. Le détail figure dans la Politique relative aux cookies. L'analytique facultative n'est pas activée sur ces pages.",
       ],
     },
     {
@@ -1212,7 +1212,7 @@ const frCookies: LegalDocument = {
   version,
   title: "Politique relative aux cookies",
   updatedLabel: "Dernière mise à jour",
-  updated: "17 décembre 2026",
+  updated: "20 décembre 2026",
   sections: [
     {
       id: "what",
@@ -1233,14 +1233,14 @@ const frCookies: LegalDocument = {
       id: "storage",
       title: "Stockage local",
       paragraphs: [
-        "La page peut enregistrer dans votre navigateur le fuseau horaire et le format d'heure choisis (timeOption.preferredTimeZone), ainsi que l'ouverture du calendrier. Ces données restent sur votre appareil. Elles ne sont pas envoyées à un réseau publicitaire.",
+        "La page peut enregistrer dans votre navigateur le fuseau horaire et le format d'heure choisis (timeOption.preferredTimeZone), ainsi que l'ouverture du calendrier. Après une réservation confirmée, elle peut aussi mémoriser dans ce navigateur votre nom, votre courriel, votre téléphone et l'adresse de la visite, afin de remplir ces champs lors de la réservation suivante sur cet appareil. Vous pouvez effacer ces informations depuis le formulaire de réservation. Elles restent sur votre appareil. Elles ne sont pas envoyées à un réseau publicitaire.",
       ],
     },
     {
       id: "manage",
       title: "Limiter ce stockage",
       paragraphs: [
-        "Vous pouvez effacer les cookies et les données du site dans les réglages du navigateur. Si vous effacez le cookie de session, je devrai me reconnecter. Effacer le fuseau horaire ne fait que rétablir l'affichage des heures.",
+        "Vous pouvez effacer les cookies et les données du site dans les réglages du navigateur. Si vous effacez le cookie de session, je devrai me reconnecter. Effacer le fuseau horaire ne fait que rétablir l'affichage des heures. Effacer les informations de réservation enregistrées supprime le nom, le courriel, le téléphone et l'adresse mémorisés pour la visite suivante.",
       ],
     },
     {

@@ -800,6 +800,8 @@
   "visit_street_address": "Street address",
   "visit_floor_door": "Floor / door",
   "visit_floor_door_placeholder": "3º B, apartment 12",
+  "remembered_booking_contact": "These details are from your last booking on this device.",
+  "clear_remembered_booking_contact": "Clear saved details",
   "visit_access_notes": "Access notes",
   "visit_access_notes_placeholder": "Door code, parking, or anything else I should know before I arrive.",
   "visit_duration_1h": "1 hour",

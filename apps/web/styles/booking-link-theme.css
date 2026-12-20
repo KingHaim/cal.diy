@@ -156,8 +156,7 @@ body:has(.legal-document) {
 }
 
 .booking-link-lang,
-.booking-link-choice,
-.booking-link-google {
+.booking-link-choice {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -180,8 +179,7 @@ body:has(.legal-document) {
 }
 
 .booking-link-lang:hover,
-.booking-link-choice:hover,
-.booking-link-google:hover {
+.booking-link-choice:hover {
   background: var(--bl-s3);
   border-color: var(--bl-hover-line);
 }
@@ -201,23 +199,6 @@ body:has(.legal-document) {
 .booking-link-choice {
   padding: 14px 16px;
   margin: 8px 0;
-  font-size: 15px;
-  font-weight: 500;
-  border-radius: 12px;
-}
-
-.booking-link-or {
-  margin: 18px 0 0;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bl-tx3);
-}
-
-.booking-link-google {
-  gap: 10px;
-  margin: 10px 0 0;
-  padding: 13px 16px;
   font-size: 15px;
   font-weight: 500;
   border-radius: 12px;

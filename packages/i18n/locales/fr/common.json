@@ -799,6 +799,8 @@
   "visit_street_address": "Adresse",
   "visit_floor_door": "Étage / porte",
   "visit_floor_door_placeholder": "3e B, appartement 12",
+  "remembered_booking_contact": "Ces informations viennent de votre dernière réservation sur cet appareil.",
+  "clear_remembered_booking_contact": "Effacer les informations enregistrées",
   "visit_access_notes": "Notes d'accès",
   "visit_access_notes_placeholder": "Code de la porte, stationnement ou tout détail utile avant l'arrivée.",
   "visit_duration_1h": "1 heure",

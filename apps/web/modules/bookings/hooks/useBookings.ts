@@ -11,7 +11,6 @@ import { useBookingSuccessRedirect } from "@calcom/features/bookings/lib/booking
 import { storeDecoyBooking } from "@calcom/features/bookings/lib/client/decoyBookingStore";
 import { createBooking } from "@calcom/features/bookings/lib/create-booking";
 import { createRecurringBooking } from "@calcom/features/bookings/lib/create-recurring-booking";
-import { takeStagingConsentReceipt } from "../lib/stagingConsentReceipt";
 import type { GetBookingType } from "@calcom/features/bookings/lib/get-booking";
 import type { BookerEvent, BookingCreateBody, BookingResponse } from "@calcom/features/bookings/types";
 import { getFullName } from "@calcom/features/form-builder/utils";
@@ -22,6 +21,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { shallow } from "zustand/shallow";
+import { saveRememberedBookingContact } from "../lib/rememberedBookingContact";
+import { takeStagingConsentReceipt } from "../lib/stagingConsentReceipt";
 
 export interface IUseBookings {
   event: {
@@ -256,6 +257,10 @@ export const useBookings = ({ event, hashedLink, bookingForm, metadata, isBookin
         return;
       }
 
+      if (getQueryParam("bookForPatient") !== "1") {
+        saveRememberedBookingContact(bookingForm.getValues("responses"));
+      }
+
       const query = {
         isSuccessBookingPage: true,
         email: bookingForm.getValues("responses.email"),
@@ -356,6 +361,10 @@ export const useBookings = ({ event, hashedLink, bookingForm, metadata, isBookin
       if (!uid) {
         console.error("No uid returned from createRecurringBookingMutation");
         return;
+      }
+
+      if (getQueryParam("bookForPatient") !== "1") {
+        saveRememberedBookingContact(bookingForm.getValues("responses"));
       }
 
       const query = {
