@@ -305,13 +305,20 @@ export const ensureBookingInputsHaveSystemFields = ({
   }
 
   bookingFields = bookingFields.concat(missingSystemAfterFields).map((f) => {
-    return {
+    const field = {
       ...f,
       // TODO: This has to be a FormBuilder feature and not be specific to bookingFields. Either use zod transform in FormBuilder to add labelAsSafeHtml automatically or add a getter for fields that would do this.
       ...(fieldsThatSupportLabelAsSafeHtml.includes(f.type)
         ? { labelAsSafeHtml: markdownToSafeHTML(f.label || null) || "" }
         : null),
     };
+
+    // The public booker now records privacy acknowledgement separately.
+    if (field.name === "consent") {
+      return { ...field, hidden: true, required: false };
+    }
+
+    return field;
   });
 
   return eventTypeBookingFields.brand<"HAS_SYSTEM_FIELDS">().parse(bookingFields);
