@@ -30,7 +30,7 @@ export default async function handler(
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Referrer-Policy", "no-referrer");
 
-  const token = process.env.PHYSIO_APPOINTMENT_SYNC_TOKEN || "";
+  const token = process.env["PHYSIO_APPOINTMENT_SYNC_TOKEN"] || "";
   if (!TOKEN_RE.test(token)) {
     return res.status(404).json({ error: "Not available" });
   }
