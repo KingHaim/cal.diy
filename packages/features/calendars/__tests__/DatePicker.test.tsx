@@ -1,12 +1,10 @@
+import dayjs from "@calcom/dayjs";
+import { BookerStoreProvider } from "@calcom/features/bookings/Booker/BookerStoreProvider";
+import { PeriodType } from "@calcom/prisma/enums";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { render } from "@testing-library/react";
 import React from "react";
 import { vi } from "vitest";
-
-import dayjs from "@calcom/dayjs";
-import { BookerStoreProvider } from "@calcom/features/bookings/Booker/BookerStoreProvider";
-import { PeriodType } from "@calcom/prisma/enums";
-
 import { DatePicker } from "../components/DatePicker";
 
 const noop = () => {
@@ -165,8 +163,41 @@ describe("Tests for DatePicker Component", () => {
 
       // Should show next month days (February days when browsing January)
       // In end-of-month view, the first day of next month gets a month label
-      const febLabel = queryByText("Feb");
+      const febLabel = queryByText(/feb/i);
       expect(febLabel).toBeTruthy();
+
+      vi.useRealTimers();
+    });
+
+    test("Should label the next month in the calendar locale", async () => {
+      const mockDate = dayjs("2024-12-20");
+      vi.useFakeTimers();
+      vi.setSystemTime(mockDate.toDate());
+
+      const slots = createMockSlots(["2024-12-21", "2025-01-02"]);
+      const { queryByText } = render(
+        <BookerStoreProvider>
+          <TooltipProvider>
+            <DatePicker
+              onChange={noop}
+              browsingDate={mockDate}
+              locale="es"
+              slots={slots}
+              isCompact={false}
+              periodData={{
+                periodType: PeriodType.UNLIMITED,
+                periodDays: null,
+                periodCountCalendarDays: false,
+                periodStartDate: null,
+                periodEndDate: null,
+              }}
+            />
+          </TooltipProvider>
+        </BookerStoreProvider>
+      );
+
+      expect(queryByText(/jan/i)).toBeNull();
+      expect(queryByText(/ene/i)).toBeTruthy();
 
       vi.useRealTimers();
     });

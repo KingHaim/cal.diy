@@ -27,6 +27,27 @@ function languageFromInterface(value: string | null | undefined): BookingLinkLan
   return isBookingLinkLanguage(base) ? base : null;
 }
 
+const GENERIC_CONTACT_PHONE_LABELS: Set<string> = new Set([
+  "phone",
+  "phonenumber",
+  "telephone",
+  "telephonenumber",
+  "telefono",
+  "numerodetelefono",
+  "numerotelefono",
+  "numerodetelephone",
+]);
+
+export function isGenericContactPhoneLabel(label: string | null | undefined): boolean {
+  if (!label?.trim()) return true;
+  return GENERIC_CONTACT_PHONE_LABELS.has(
+    label
+      .normalize("NFD")
+      .toLowerCase()
+      .replace(/[^a-z]/g, "")
+  );
+}
+
 export function resolveBookingLinkLanguage(input: {
   queryLang?: string | string[] | null;
   slug?: string | null;

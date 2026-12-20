@@ -1,9 +1,6 @@
-import { useEffect } from "react";
-import { shallow } from "zustand/shallow";
-
 import type { Dayjs } from "@calcom/dayjs";
 import dayjs from "@calcom/dayjs";
-import { useEmbedStyles } from "@calcom/embed-core/embed-iframe";
+import { useEmbedStyles, useSlotsViewOnSmallScreen } from "@calcom/embed-core/embed-iframe";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import { getAvailableDatesInMonth } from "@calcom/features/calendars/lib/getAvailableDatesInMonth";
 import type { Slots } from "@calcom/features/calendars/lib/types";
@@ -15,9 +12,9 @@ import classNames from "@calcom/ui/classNames";
 import { Button } from "@calcom/ui/components/button";
 import { SkeletonText } from "@calcom/ui/components/skeleton";
 import { Tooltip } from "@calcom/ui/components/tooltip";
-
+import { useEffect } from "react";
+import { shallow } from "zustand/shallow";
 import NoAvailabilityDialog from "./NoAvailabilityDialog";
-import { useSlotsViewOnSmallScreen } from "@calcom/embed-core/embed-iframe";
 
 export type DatePickerProps = {
   /** which day of the week to render the calendar. Usually Sunday (=0) or Monday (=1) - default: Sunday */
@@ -62,6 +59,7 @@ const Day = ({
   customClassName,
   showMonthTooltip,
   isFirstDayOfNextMonth,
+  locale,
   ...props
 }: JSX.IntrinsicElements["button"] & {
   active: boolean;
@@ -74,8 +72,10 @@ const Day = ({
   };
   showMonthTooltip?: boolean;
   isFirstDayOfNextMonth?: boolean;
+  locale: string;
 }) => {
   const { t } = useLocale();
+  const monthLocale = locale || "en";
   const enabledDateButtonEmbedStyles = useEmbedStyles("enabledDateButton");
   const disabledDateButtonEmbedStyles = useEmbedStyles("disabledDateButton");
 
@@ -114,7 +114,12 @@ const Day = ({
   );
 
   const content = showMonthTooltip ? (
-    <Tooltip content={date.format("MMMM")}>{buttonContent}</Tooltip>
+    <Tooltip
+      content={new Intl.DateTimeFormat(monthLocale, { month: "long" }).format(
+        new Date(date.year(), date.month(), date.date())
+      )}>
+      {buttonContent}
+    </Tooltip>
   ) : (
     buttonContent
   );
@@ -133,7 +138,9 @@ const Day = ({
             lineHeight: "13px",
             padding: disabled ? "0 3px" : "3px 3px 3px 4px",
           }}>
-          {date.format("MMM")}
+          {new Intl.DateTimeFormat(monthLocale, { month: "short" }).format(
+            new Date(date.year(), date.month(), date.date())
+          )}
         </div>
       )}
       {content}
@@ -149,6 +156,7 @@ const Days = ({
   DayComponent = Day,
   selected,
   month,
+  locale,
   nextMonthButton,
   eventSlug,
   slots,
@@ -158,7 +166,7 @@ const Days = ({
   isCompact,
   showNoAvailabilityDialog = true,
   ...props
-}: Omit<DatePickerProps, "locale" | "className" | "weekStart"> & {
+}: Omit<DatePickerProps, "className" | "weekStart"> & {
   DayComponent?: React.FC<React.ComponentProps<typeof Day>>;
   browsingDate: Dayjs;
   weekStart: number;
@@ -343,6 +351,7 @@ const Days = ({
               emoji={emoji}
               showMonthTooltip={showNextMonthDays && !disabled && day.month() !== browsingDate.month()}
               isFirstDayOfNextMonth={isFirstDayOfNextMonth}
+              locale={locale}
             />
           )}
         </div>
@@ -485,6 +494,7 @@ const DatePicker = ({
           {...passThroughProps}
           browsingDate={browsingDate}
           month={month}
+          locale={locale}
           nextMonthButton={() => changeMonth(+1)}
           slots={slots}
           includedDates={includedDates}

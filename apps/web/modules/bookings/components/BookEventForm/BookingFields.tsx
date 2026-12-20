@@ -13,6 +13,7 @@ import { FormBuilderField } from "@calcom/web/modules/form-builder/components/Fo
 import { useContext, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
+import { isGenericContactPhoneLabel } from "../../lib/bookingLinkLanguage";
 import { patientContactPhoneField } from "../../lib/pastPatients";
 import { PastPatientPicker, PatientBookingContext } from "./PastPatientPicker";
 
@@ -165,7 +166,11 @@ export const BookingFields = ({
           }}
         />
       )}
-      {fields.map((field, index) => {
+      {fields.map((originalField, index) => {
+        const field =
+          originalField.type === "phone" && isGenericContactPhoneLabel(originalField.label)
+            ? { ...originalField, label: t("visit_phone_number") }
+            : originalField;
         // During reschedule by default all system fields are readOnly. Make them editable on case by case basis.
         // Allowing a system field to be edited might require sending emails to attendees, so we need to be careful
         const rescheduleReadOnly =
