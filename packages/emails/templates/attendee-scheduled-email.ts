@@ -75,7 +75,7 @@ ${this.t(
 )}
 ${this.t(subtitle)}
 
-${getRichDescription(this.calEvent, this.t)}
+${getRichDescription(this.calEvent, this.t, false, "attendee")}
 `.trim();
   }
 

@@ -297,6 +297,15 @@ export const useBookings = ({ event, hashedLink, bookingForm, metadata, isBookin
         traceId?: string;
       };
 
+      if (
+        error.message === "legal_acknowledgement_required" ||
+        error.message === "legal_document_changed" ||
+        error.message === "legal_storage_not_ready" ||
+        error.message === "legal_document_version_conflict"
+      ) {
+        bookingForm.setError("globalError", { message: t(error.message) });
+      }
+
       if (error.message === ErrorCode.BookerLimitExceededReschedule && error.data?.rescheduleUid) {
         setRescheduleUid(error.data?.seatUid ?? error.data?.rescheduleUid);
         setBookingData({

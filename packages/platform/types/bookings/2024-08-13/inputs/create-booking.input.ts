@@ -407,6 +407,15 @@ export class CreateBookingInput_2024_08_13 {
   @IsArray()
   @IsInt({ each: true })
   rrHostSubsetIds?: number[];
+
+  @ApiPropertyOptional({
+    type: Object,
+    description:
+      "Patient acknowledgement of the current Booking Terms and Privacy Policy. An event-type owner must not send this as the patient's acceptance.",
+  })
+  @IsOptional()
+  @IsObject()
+  legalAcknowledgement?: Record<string, unknown>;
 }
 
 export class CreateRecurringBookingInput_2024_08_13 extends CreateBookingInput_2024_08_13 {

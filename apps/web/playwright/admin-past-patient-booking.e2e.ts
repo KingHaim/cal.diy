@@ -110,6 +110,7 @@ test("admin can select a past guest without creating a booking until confirmatio
       .toBe("2025550142");
     expect(await bookingsAfterFixture()).toHaveLength(0);
 
+    await expect(page.getByTestId("admin-booking-legal-notice")).toBeVisible();
     await page.getByTestId("confirm-book-button").click();
     await expect(page.getByTestId("success-page")).toBeVisible();
     const created = await bookingsAfterFixture();

@@ -21,6 +21,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo } from "react";
 import { shallow } from "zustand/shallow";
+import { useBookingLinkTheme } from "../hooks/useBookingLinkTheme";
 import { useBookings } from "../hooks/useBookings";
 import { useCalendars } from "../hooks/useCalendars";
 import { useSlots } from "../hooks/useSlots";
@@ -193,15 +194,12 @@ const BookerWebWrapperComponent = (props: BookerWebWrapperAtomProps): JSX.Elemen
     },
     [router]
   );
+  const { theme: bookingLinkTheme } = useBookingLinkTheme();
   useBrandColors({
     brandColor: event.data?.profile.brandColor ?? DEFAULT_LIGHT_BRAND_COLOR,
     darkBrandColor: event.data?.profile.darkBrandColor ?? DEFAULT_DARK_BRAND_COLOR,
-    theme: event.data?.profile.theme,
+    theme: bookingLinkTheme,
   });
-
-  useEffect(() => {
-    if (hasSession) onOverlaySwitchStateChange(true);
-  }, [hasSession]);
 
   const booker = (
     <BookerComponent

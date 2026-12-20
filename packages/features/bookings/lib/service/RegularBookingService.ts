@@ -506,6 +506,7 @@ async function handler(
     skipCalendarSyncTaskCreation = false,
     traceContext: passedTraceContext,
     fixtureBookingKey,
+    legalRecord,
   } = input;
   let bookingEmailsAndSmsTaskerAction: BookingActionType = BookingActionMap.requested;
 
@@ -1732,6 +1733,7 @@ async function handler(
         creationSource: input.bookingData.creationSource,
         tracking: reqBody.tracking,
         fixtureBookingKey,
+        legalRecord,
       });
 
       if (booking?.userId) {

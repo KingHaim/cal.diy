@@ -1,12 +1,18 @@
+import process from "node:process";
 import { getPaymentAppData } from "@calcom/app-store/_utils/payments/getPaymentAppData";
-import { useIsPlatformBookerEmbed } from "@calcom/atoms/hooks/useIsPlatformBookerEmbed";
 import { useBookerStoreContext } from "@calcom/features/bookings/Booker/BookerStoreProvider";
 import { useBookerTime } from "@calcom/features/bookings/Booker/hooks/useBookerTime";
 import type { UseBookingFormReturnType } from "@calcom/features/bookings/Booker/hooks/useBookingForm";
 import { formatEventFromTime } from "@calcom/features/bookings/Booker/utils/dates";
+import {
+  LEGAL_DOCUMENT_VERSION,
+  legalLanguage,
+  readAcknowledgementDraft,
+  stageBookingAcknowledgement,
+  writeAcknowledgementDraft,
+} from "@calcom/features/bookings/lib/legal/bookingAcknowledgement";
 import type { BookerEvent } from "@calcom/features/bookings/types";
 import ServerTrans from "@calcom/lib/components/ServerTrans";
-import { APP_NAME, WEBSITE_PRIVACY_POLICY_URL, WEBSITE_TERMS_URL } from "@calcom/lib/constants";
 import { ErrorCode } from "@calcom/lib/errorCodes";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import type { TimeFormat } from "@calcom/lib/timeFormat";
@@ -16,7 +22,8 @@ import { EmptyScreen } from "@calcom/ui/components/empty-screen";
 import { Form } from "@calcom/ui/components/form";
 import type { TFunction } from "i18next";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useEffect, useMemo, useState } from "react";
 import type { FieldError } from "react-hook-form";
 import type { IUseBookingErrors, IUseBookingLoadingStates } from "../../hooks/useBookings";
 import { browserConsentFixture } from "../../lib/browserConsentFixture";
@@ -25,7 +32,7 @@ import { peekStagingConsentReceipt } from "../../lib/stagingConsentReceipt";
 import { createStagingConsentTransport } from "../../lib/stagingConsentTransport";
 import { BookingFields } from "./BookingFields";
 import type { FixtureSignature, FixtureVerification } from "./FirstVisitConsentPreview";
-import { firstVisitCopy, FirstVisitConsentPreview } from "./FirstVisitConsentPreview";
+import { FirstVisitConsentPreview, firstVisitCopy } from "./FirstVisitConsentPreview";
 import { FormSkeleton } from "./Skeleton";
 
 type BookEventFormProps = {
@@ -69,7 +76,6 @@ export const BookEventForm = ({
   bookingForm,
   extraOptions,
   isVerificationCodeSending,
-  isPlatform = false,
   isTimeslotUnavailable,
   shouldRenderCaptcha,
   confirmButtonDisabled,
@@ -88,14 +94,28 @@ export const BookEventForm = ({
   const rescheduleUid = useBookerStoreContext((state) => state.rescheduleUid);
   const username = useBookerStoreContext((state) => state.username);
   const eventId = useBookerStoreContext((state) => state.eventId);
-  const isPlatformBookerEmbed = useIsPlatformBookerEmbed();
   const { timeFormat, timezone } = useBookerTime();
 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewSigned, setPreviewSigned] = useState(false);
   const [previewResult, setPreviewResult] = useState("");
   const [responseVercelIdHeader] = useState<string | null>(null);
+  const slotKey = timeslot ?? "";
+  const storedDraft = readAcknowledgementDraft(slotKey);
+  const [termsAccepted, setTermsAccepted] = useState(storedDraft.termsAccepted);
+  const [privacyAcknowledged, setPrivacyAcknowledged] = useState(storedDraft.privacyAcknowledged);
+  const [ackError, setAckError] = useState(false);
+  const { data: session, status: sessionStatus } = useSession();
+  const isPracticeAdmin = session?.user?.role === "ADMIN";
   const { t, i18n } = useLocale();
+  const legalLang = legalLanguage(i18n.language);
+
+  useEffect(() => {
+    const next = readAcknowledgementDraft(slotKey);
+    setTermsAccepted(next.termsAccepted);
+    setPrivacyAcknowledged(next.privacyAcknowledged);
+    setAckError(false);
+  }, [slotKey]);
 
   const isPaidEvent = useMemo(() => {
     if (!eventType?.price) return false;
@@ -127,12 +147,15 @@ export const BookEventForm = ({
   }
 
   const watchedCfToken = bookingForm.watch("cfToken");
-  const isConsentPreview = process.env.NODE_ENV === "development" &&
+  const isConsentPreview =
+    process.env.NODE_ENV === "development" &&
     process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1" &&
-    !rescheduleUid && bookingForm.getValues("responses.email") === "consent-fixture@example.invalid";
+    !rescheduleUid &&
+    bookingForm.getValues("responses.email") === "consent-fixture@example.invalid";
   const isConsentStaging = isFirstVisitConsentStagingClient() && !rescheduleUid;
-  const activeFixtureTransport = fixtureTransport ?? (
-    isConsentPreview && process.env.NEXT_PUBLIC_FIRST_VISIT_PREVIEW_TRANSPORT === "1"
+  const activeFixtureTransport =
+    fixtureTransport ??
+    (isConsentPreview && process.env.NEXT_PUBLIC_FIRST_VISIT_PREVIEW_TRANSPORT === "1"
       ? browserConsentFixture
       : isConsentStaging
         ? createStagingConsentTransport(() => {
@@ -146,11 +169,12 @@ export const BookEventForm = ({
                   })
                 : undefined;
             const nameValue = responses?.name;
-            const name = typeof nameValue === "string"
-              ? nameValue
-              : nameValue && typeof nameValue === "object"
-                ? `${nameValue.firstName || ""} ${nameValue.lastName || ""}`.trim()
-                : "";
+            const name =
+              typeof nameValue === "string"
+                ? nameValue
+                : nameValue && typeof nameValue === "object"
+                  ? `${nameValue.firstName || ""} ${nameValue.lastName || ""}`.trim()
+                  : "";
             return {
               eventTypeId: Number(eventId || 0),
               start,
@@ -160,8 +184,7 @@ export const BookEventForm = ({
               },
             };
           })
-        : undefined
-  );
+        : undefined);
 
   return (
     <div className="flex flex-col h-full">
@@ -176,6 +199,20 @@ export const BookEventForm = ({
         }}
         form={bookingForm}
         handleSubmit={() => {
+          if (sessionStatus === "loading") return;
+          if (!isPracticeAdmin) {
+            if (!termsAccepted || !privacyAcknowledged) {
+              setAckError(true);
+              return;
+            }
+            stageBookingAcknowledgement({
+              termsAccepted: true,
+              privacyAcknowledged: true,
+              language: legalLang,
+              termsVersion: LEGAL_DOCUMENT_VERSION,
+              privacyVersion: LEGAL_DOCUMENT_VERSION,
+            });
+          }
           // Local visual review only. The reserved address is never submitted by this preview.
           if (
             process.env.NODE_ENV === "development" &&
@@ -199,7 +236,8 @@ export const BookEventForm = ({
               return;
             }
             const maybeReuse = activeFixtureTransport
-              ? (activeFixtureTransport as unknown as { tryReusePrior?: () => Promise<boolean> }).tryReusePrior
+              ? (activeFixtureTransport as unknown as { tryReusePrior?: () => Promise<boolean> })
+                  .tryReusePrior
               : undefined;
             const tryReuse = typeof maybeReuse === "function" ? maybeReuse : null;
             if (tryReuse) {
@@ -271,52 +309,88 @@ export const BookEventForm = ({
           </div>
         ) : null}
 
-        {!isPlatform && (
-          <div className="my-3 w-full text-xs text-subtle">
+        {isPracticeAdmin ? (
+          <p className="my-4 text-sm leading-6 text-default" data-testid="admin-booking-legal-notice">
+            {t("admin_booking_legal_notice")}
+          </p>
+        ) : (
+        <fieldset className="my-4 w-full space-y-3 text-sm text-default">
+          <legend className="mb-2 text-sm font-medium text-emphasis">
+            {t("legal_acknowledgement_legend")}
+          </legend>
+          <div className="flex items-start gap-3">
+            <input
+              id="booking-terms-acknowledgement"
+              data-testid="booking-terms-acknowledgement"
+              className="mt-1 h-4 w-4 shrink-0"
+              type="checkbox"
+              checked={termsAccepted}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setTermsAccepted(checked);
+                writeAcknowledgementDraft(slotKey, { termsAccepted: checked, privacyAcknowledged });
+                if (checked && privacyAcknowledged) setAckError(false);
+              }}
+            />
+            <label htmlFor="booking-terms-acknowledgement" className="leading-6">
+              {t("booking_terms_agree_prefix")}{" "}
+              <Link
+                className="text-emphasis underline"
+                href={`/booking-terms?lang=${legalLang}`}
+                target="_blank"
+                rel="noopener noreferrer">
+                {t("booking_terms_document")}
+              </Link>
+              .
+            </label>
+          </div>
+          <div className="flex items-start gap-3">
+            <input
+              id="privacy-acknowledgement"
+              data-testid="privacy-acknowledgement"
+              className="mt-1 h-4 w-4 shrink-0"
+              type="checkbox"
+              checked={privacyAcknowledged}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setPrivacyAcknowledged(checked);
+                writeAcknowledgementDraft(slotKey, { termsAccepted, privacyAcknowledged: checked });
+                if (checked && termsAccepted) setAckError(false);
+              }}
+            />
+            <label htmlFor="privacy-acknowledgement" className="leading-6">
+              {t("privacy_ack_prefix")}{" "}
+              <Link
+                className="text-emphasis underline"
+                href={`/privacy?lang=${legalLang}`}
+                target="_blank"
+                rel="noopener noreferrer">
+                {t("privacy_policy_document")}
+              </Link>
+              .
+            </label>
+          </div>
+          {ackError ? (
+            <p role="alert" className="text-sm text-red-700">
+              {t("legal_acknowledgement_required")}
+            </p>
+          ) : null}
+          <p className="text-xs leading-5 text-subtle">
             <ServerTrans
               t={t}
-              i18nKey="signing_up_terms"
-              values={{ appName: APP_NAME }}
+              i18nKey="booking_privacy_notice"
               components={[
                 <Link
-                  className="text-emphasis hover:underline"
-                  key="terms"
-                  href={`${WEBSITE_TERMS_URL}`}
-                  target="_blank">
-                  Terms
-                </Link>,
-                <Link
-                  className="text-emphasis hover:underline"
                   key="privacy"
-                  href={`${WEBSITE_PRIVACY_POLICY_URL}`}
-                  target="_blank">
-                  Privacy Policy.
-                </Link>,
+                  className="text-emphasis underline"
+                  href={`/privacy?lang=${legalLang}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />,
               ]}
             />
-          </div>
-        )}
-
-        {isPlatformBookerEmbed && (
-          <div className="my-3 w-full text-xs text-subtle">
-            {t("proceeding_agreement")}{" "}
-            <Link
-              className="text-emphasis hover:underline"
-              key="terms"
-              href={`${WEBSITE_TERMS_URL}`}
-              target="_blank">
-              {t("terms")}
-            </Link>{" "}
-            {t("and")}{" "}
-            <Link
-              className="text-emphasis hover:underline"
-              key="privacy"
-              href={`${WEBSITE_PRIVACY_POLICY_URL}`}
-              target="_blank">
-              {t("privacy_policy")}
-            </Link>
-            .
-          </div>
+          </p>
+        </fieldset>
         )}
         <div className="flex justify-end mt-auto space-x-2 modalsticky rtl:space-x-reverse">
           {!!onCancel && (
@@ -353,7 +427,11 @@ export const BookEventForm = ({
           </Button>
         </div>
       </Form>
-      {previewResult && <p className="text-subtle mt-3 text-sm" role="status">{previewResult}</p>}
+      {previewResult && (
+        <p className="text-subtle mt-3 text-sm" role="status">
+          {previewResult}
+        </p>
+      )}
       {previewOpen && (isConsentPreview || isConsentStaging) && (
         <FirstVisitConsentPreview
           key={activeFixtureTransport ? "verified-fixture" : "visual-fixture"}
@@ -378,12 +456,18 @@ export const BookEventForm = ({
                   setPreviewResult("");
                 });
               }
-              if (process.env.NODE_ENV !== "development" || process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW !== "1") {
+              if (
+                process.env.NODE_ENV !== "development" ||
+                process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW !== "1"
+              ) {
                 return Promise.reject(new Error("Fixture transport disabled"));
               }
               return activeFixtureTransport.archiveAndConfirm(signature).then(done);
             }
-            if (process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1") {
+            if (
+              process.env.NODE_ENV === "development" &&
+              process.env.NEXT_PUBLIC_FIRST_VISIT_MODAL_PREVIEW === "1"
+            ) {
               onFixtureConfirm?.(signature);
             }
             done();

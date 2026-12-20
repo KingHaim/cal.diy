@@ -4,6 +4,7 @@
 // This file configures the initialization of Sentry on the server.
 // The config you add here will be used whenever the server handles a request.
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
+import { scrubSentryEvent } from "@calcom/lib/sentry/scrubSentryEvent";
 import * as Sentry from "@sentry/nextjs";
 
 Sentry.init({
@@ -17,6 +18,6 @@ Sentry.init({
       ...event.tags,
       errorSource: "server",
     };
-    return event;
+    return scrubSentryEvent(event);
   },
 });

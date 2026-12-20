@@ -191,6 +191,14 @@ export async function bookFirstEvent(page: Page) {
   await bookEventOnThisPage(page);
 }
 
+export async function acceptBookingAcknowledgements(page: Page) {
+  const terms = page.getByTestId("booking-terms-acknowledgement");
+  if ((await terms.count()) === 0) return;
+  if (!(await terms.isChecked())) await terms.check();
+  const privacy = page.getByTestId("privacy-acknowledgement");
+  if (!(await privacy.isChecked())) await privacy.check();
+}
+
 export const bookTimeSlot = async (
   page: Page,
   opts?: {
@@ -212,6 +220,7 @@ export const bookTimeSlot = async (
     await page.fill('[name="attendeePhoneNumber"]', opts.attendeePhoneNumber ?? "+918888888888");
   }
   const url = opts?.isRecurringEvent ? "/api/book/recurring-event" : "/api/book/event";
+  await acceptBookingAcknowledgements(page);
   await submitAndWaitForResponse(page, url, {
     action: () => page.locator('[data-testid="confirm-book-button"]').click(),
     expectedStatusCode: opts?.expectedStatusCode,
@@ -576,11 +585,13 @@ export async function submitAndWaitForJsonResponse(
 }
 
 export async function confirmReschedule(page: Page, url = "/api/book/event") {
+  await acceptBookingAcknowledgements(page);
   await submitAndWaitForResponse(page, url, {
     action: () => page.locator('[data-testid="confirm-reschedule-button"]').click(),
   });
 }
 export async function confirmBooking(page: Page, url = "/api/book/event") {
+  await acceptBookingAcknowledgements(page);
   await submitAndWaitForResponse(page, url, {
     action: () => page.locator('[data-testid="confirm-book-button"]').click(),
   });

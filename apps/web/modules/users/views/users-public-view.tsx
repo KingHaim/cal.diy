@@ -12,6 +12,7 @@ import { UserAvatar } from "@calcom/ui/components/avatar";
 import { Icon } from "@calcom/ui/components/icon";
 import { OrgBanner } from "@calcom/ui/components/organization-banner";
 import { UnpublishedEntity } from "@calcom/ui/components/unpublished-entity";
+import { useBookingLinkTheme } from "@calcom/web/modules/bookings/hooks/useBookingLinkTheme";
 import { EventTypeDescriptionLazy as EventTypeDescription } from "@calcom/web/modules/event-types/components";
 import EmptyPage from "@calcom/web/modules/event-types/components/EmptyPage";
 import type { getServerSideProps } from "@server/lib/[user]/getServerSideProps";
@@ -25,7 +26,8 @@ export function UserPage(props: PageProps) {
   const { users, profile, eventTypes, entity } = props;
 
   const [user] = users; //To be used when we only have a single user, not dynamic group
-  useTheme(profile.theme);
+  const { theme: bookingLinkTheme } = useBookingLinkTheme();
+  useTheme(bookingLinkTheme);
 
   const isBioEmpty = !user.bio || !user.bio.replace("<p><br></p>", "").length;
 

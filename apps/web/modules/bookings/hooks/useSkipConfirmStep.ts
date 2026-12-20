@@ -31,7 +31,10 @@ export const useSkipConfirmStep = (
         });
         const responseSafeParse = await responseSchema.safeParseAsync(bookingFormValues.responses);
 
-        setCanSkip(responseSafeParse.success);
+        // The confirmation step collects the Booking Terms and the privacy acknowledgement.
+        // A prefilled form must not skip that step.
+        void responseSafeParse;
+        setCanSkip(false);
       } catch (error) {
         setCanSkip(false);
       }

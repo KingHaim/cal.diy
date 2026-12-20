@@ -1,5 +1,5 @@
 import { ApiHideProperty, ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsArray, IsDateString, IsInt, IsOptional, IsString, isEmail, Validate } from "class-validator";
+import { IsArray, IsDateString, IsInt, IsObject, IsOptional, IsString, isEmail, Validate } from "class-validator";
 
 export const RESCHEDULED_BY_DOCS = `Email of the person who is rescheduling the booking - only needed when rescheduling a booking that requires a confirmation.
 If event type owner email is provided then rescheduled booking will be automatically confirmed. If attendee email or no email is passed then the event type
@@ -42,6 +42,11 @@ export class RescheduleBookingInput_2024_08_13 {
   @IsArray()
   @IsInt({ each: true })
   rrHostSubsetIds?: number[];
+
+  @ApiPropertyOptional({ type: Object })
+  @IsOptional()
+  @IsObject()
+  legalAcknowledgement?: Record<string, unknown>;
 }
 
 export class RescheduleSeatedBookingInput_2024_08_13 {
@@ -75,4 +80,9 @@ export class RescheduleSeatedBookingInput_2024_08_13 {
     example: "123456",
   })
   emailVerificationCode?: string;
+
+  @ApiPropertyOptional({ type: Object })
+  @IsOptional()
+  @IsObject()
+  legalAcknowledgement?: Record<string, unknown>;
 }

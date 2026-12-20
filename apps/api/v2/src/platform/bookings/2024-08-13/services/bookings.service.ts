@@ -1,3 +1,4 @@
+import type { LegalBookingRecord } from "@calcom/platform-libraries";
 import {
   confirmBookingHandler,
   distributedTracing,
@@ -6,6 +7,7 @@ import {
   getTranslation,
   handleCancelBooking,
   handleMarkNoShow,
+  resolveLegalBooking,
   roundRobinManualReassignment,
   roundRobinReassignment,
 } from "@calcom/platform-libraries";
@@ -40,13 +42,6 @@ import {
 import { Request } from "express";
 import { DateTime } from "luxon";
 import { z } from "zod";
-import { CalendarLink } from "@/platform/bookings/2024-08-13/outputs/calendar-links.output";
-import { BookingsRepository_2024_08_13 } from "@/platform/bookings/2024-08-13/repositories/bookings.repository";
-import { ErrorsBookingsService_2024_08_13 } from "@/platform/bookings/2024-08-13/services/errors.service";
-import { InputBookingsService_2024_08_13 } from "@/platform/bookings/2024-08-13/services/input.service";
-import { OutputBookingsService_2024_08_13 } from "@/platform/bookings/2024-08-13/services/output.service";
-import { PlatformBookingsService } from "@/platform/bookings/shared/platform-bookings.service";
-import { EventTypesRepository_2024_06_14 } from "@/platform/event-types/event-types_2024_06_14/event-types.repository";
 import { getPagination } from "@/lib/pagination/pagination";
 import { RecurringBookingService } from "@/lib/services/recurring-booking.service";
 import { RegularBookingService } from "@/lib/services/regular-booking.service";
@@ -62,6 +57,13 @@ import { TeamsEventTypesRepository } from "@/modules/teams/event-types/teams-eve
 import { TeamsRepository } from "@/modules/teams/teams/teams.repository";
 import { UsersService } from "@/modules/users/services/users.service";
 import { UsersRepository } from "@/modules/users/users.repository";
+import { CalendarLink } from "@/platform/bookings/2024-08-13/outputs/calendar-links.output";
+import { BookingsRepository_2024_08_13 } from "@/platform/bookings/2024-08-13/repositories/bookings.repository";
+import { ErrorsBookingsService_2024_08_13 } from "@/platform/bookings/2024-08-13/services/errors.service";
+import { InputBookingsService_2024_08_13 } from "@/platform/bookings/2024-08-13/services/input.service";
+import { OutputBookingsService_2024_08_13 } from "@/platform/bookings/2024-08-13/services/output.service";
+import { PlatformBookingsService } from "@/platform/bookings/shared/platform-bookings.service";
+import { EventTypesRepository_2024_06_14 } from "@/platform/event-types/event-types_2024_06_14/event-types.repository";
 
 export const BOOKING_REASSIGN_PERMISSION_ERROR = "You do not have permission to reassign this booking";
 
@@ -109,6 +111,27 @@ export class BookingsService_2024_08_13 {
     private readonly eventTypeAccessService: EventTypeAccessService
   ) {}
 
+  private attachLegalRecord(
+    request: Request,
+    body: { legalAcknowledgement?: Record<string, unknown> },
+    isAdministrator: boolean
+  ) {
+    const decision = resolveLegalBooking({
+      isAdministrator,
+      acknowledgement: body.legalAcknowledgement,
+    });
+    if (!decision.ok) {
+      if (decision.statusCode === 409) throw new ConflictException(decision.message);
+      throw new BadRequestException(decision.message);
+    }
+    delete body.legalAcknowledgement;
+    (request as Request & { legalRecord?: LegalBookingRecord }).legalRecord = decision.record;
+  }
+
+  private readLegalRecord(request: Request): LegalBookingRecord | undefined {
+    return (request as Request & { legalRecord?: LegalBookingRecord }).legalRecord;
+  }
+
   async createBooking(request: Request, body: CreateBookingInput, authUser: AuthOptionalUser) {
     let bookingTeamEventType = false;
     try {
@@ -140,6 +163,7 @@ export class BookingsService_2024_08_13 {
       const isSeated = !!eventType?.seatsPerTimeSlot;
 
       await this.hasRequiredBookingFieldsResponses(body, eventType);
+      this.attachLegalRecord(request, body, userIsEventTypeAdminOrOwner || authUser?.role === "ADMIN");
 
       if (isRecurring && isSeated) {
         return await this.createRecurringSeatedBooking(request, body, eventType, userIsEventTypeAdminOrOwner);
@@ -414,6 +438,7 @@ export class BookingsService_2024_08_13 {
         platformBookingLocation: bookingRequest.platformBookingLocation,
         noEmail: bookingRequest.noEmail,
         areCalendarEventsEnabled: bookingRequest.areCalendarEventsEnabled,
+        legalRecord: this.readLegalRecord(request),
       },
       creationSource: "API_V2",
     });
@@ -443,6 +468,7 @@ export class BookingsService_2024_08_13 {
         platformBookingUrl: bookingRequest.platformBookingUrl,
         platformBookingLocation: bookingRequest.platformBookingLocation,
         areCalendarEventsEnabled: bookingRequest.areCalendarEventsEnabled,
+        legalRecord: this.readLegalRecord(request),
       },
       creationSource: "API_V2",
     });
@@ -473,6 +499,7 @@ export class BookingsService_2024_08_13 {
         platformBookingUrl: bookingRequest.platformBookingUrl,
         platformBookingLocation: bookingRequest.platformBookingLocation,
         areCalendarEventsEnabled: bookingRequest.areCalendarEventsEnabled,
+        legalRecord: this.readLegalRecord(request),
       },
     });
 
@@ -515,6 +542,7 @@ export class BookingsService_2024_08_13 {
           platformBookingUrl: bookingRequest.platformBookingUrl,
           platformBookingLocation: bookingRequest.platformBookingLocation,
           areCalendarEventsEnabled: bookingRequest.areCalendarEventsEnabled,
+          legalRecord: this.readLegalRecord(request),
         },
       });
 
@@ -762,6 +790,7 @@ export class BookingsService_2024_08_13 {
       );
 
       await this.canRescheduleBooking(bookingUid);
+      this.attachLegalRecord(request, body, authUser?.role === "ADMIN");
 
       const booking = await this.regularBookingService.createBooking({
         bookingData: bookingRequest.body,
@@ -774,6 +803,7 @@ export class BookingsService_2024_08_13 {
           platformBookingUrl: bookingRequest.platformBookingUrl,
           platformBookingLocation: bookingRequest.platformBookingLocation,
           areCalendarEventsEnabled: bookingRequest.areCalendarEventsEnabled,
+          legalRecord: this.readLegalRecord(request),
         },
       });
       if (!booking.uid) {

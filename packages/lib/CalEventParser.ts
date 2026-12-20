@@ -1,8 +1,9 @@
-import type { TFunction } from "i18next";
-import short from "short-uuid";
-
 import getLabelValueMapFromResponses from "@calcom/lib/bookings/getLabelValueMapFromResponses";
-import { Prisma } from "@calcom/prisma/client";
+import {
+  omitAccessInstructionFromAttendeeEmail,
+  omitClinicalCalendarField,
+} from "@calcom/lib/bookings/omitClinicalCalendarField";
+import type { Prisma } from "@calcom/prisma/client";
 import type {
   AdditionalInformation,
   AppsStatus,
@@ -12,7 +13,8 @@ import type {
   TeamMember,
   VideoCallData,
 } from "@calcom/types/Calendar";
-
+import type { TFunction } from "i18next";
+import short from "short-uuid";
 import { WEBAPP_URL } from "./constants";
 import isSmsCalEmail from "./isSmsCalEmail";
 import {
@@ -107,7 +109,8 @@ export const getUserFieldsResponses = (
     responses?: CalEventResponses | null;
     eventTypeId?: number | null;
   },
-  t: TFunction
+  t: TFunction,
+  audience: "attendee" | "practitioner" = "practitioner"
 ) => {
   const labelValueMap = getLabelValueMapFromResponses(calEvent);
 
@@ -117,7 +120,11 @@ export const getUserFieldsResponses = (
   const responsesString = Object.keys(labelValueMap)
     .map((key) => {
       if (!labelValueMap) return "";
-      if (labelValueMap[key] !== "") {
+      if (
+        labelValueMap[key] !== "" &&
+        !omitClinicalCalendarField(key, labelValueMap[key]) &&
+        !(audience === "attendee" && omitAccessInstructionFromAttendeeEmail(key))
+      ) {
         return `
 ${t(key)}:
 ${labelValueMap[key]}
@@ -558,7 +565,8 @@ export const getRichDescriptionHTML = (
 export const getRichDescription = (
   calEvent: RichDescriptionCalEvent,
   t_?: TFunction /*, attendee?: Person*/,
-  includeAppStatus = false
+  includeAppStatus = false,
+  audience: "attendee" | "practitioner" = "practitioner"
 ) => {
   const t = t_ ?? calEvent.organizer.language.translate;
 
@@ -593,7 +601,7 @@ export const getRichDescription = (
     })}`,
     getDescription(t, calEvent.description),
     getAdditionalNotes(t, calEvent.additionalNotes),
-    getUserFieldsResponses(calEvent, t),
+    getUserFieldsResponses(calEvent, t, audience),
     includeAppStatus ? getAppsStatus(t, calEvent.appsStatus) : "",
     // TODO: Only the original attendee can make changes to the event
     // Guests cannot

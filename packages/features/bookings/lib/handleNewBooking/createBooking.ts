@@ -1,4 +1,6 @@
 import dayjs from "@calcom/dayjs";
+import type { LegalBookingRecord } from "@calcom/features/bookings/lib/legal/bookingAcknowledgement";
+import { persistLegalRecord } from "@calcom/features/bookings/lib/legal/persistLegalRecord";
 import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
 import { withReporting } from "@calcom/lib/sentryWrapper";
 import prisma from "@calcom/prisma";
@@ -46,6 +48,7 @@ type CreateBookingParams = {
   creationSource?: CreationSource;
   tracking?: Tracking;
   fixtureBookingKey?: string;
+  legalRecord?: LegalBookingRecord;
 };
 
 function updateEventDetails(
@@ -70,6 +73,7 @@ const _createBooking = async ({
   creationSource,
   tracking,
   fixtureBookingKey,
+  legalRecord,
 }: CreateBookingParams & { rescheduledBy: string | undefined }) => {
   updateEventDetails(evt, originalRescheduledBooking);
 
@@ -90,7 +94,8 @@ const _createBooking = async ({
     bookingAndAssociatedData,
     originalRescheduledBooking,
     eventType.paymentAppData,
-    eventType.organizerUser
+    eventType.organizerUser,
+    legalRecord
   );
 };
 
@@ -100,7 +105,8 @@ async function saveBooking(
   bookingAndAssociatedData: ReturnType<typeof buildNewBookingData>,
   originalRescheduledBooking: OriginalRescheduledBooking,
   paymentAppData: PaymentAppData,
-  organizerUser: CreateBookingParams["eventType"]["organizerUser"]
+  organizerUser: CreateBookingParams["eventType"]["organizerUser"],
+  legalRecord?: LegalBookingRecord
 ) {
   const { newBookingData, originalBookingUpdateDataForCancellation } = bookingAndAssociatedData;
   const createBookingObj = {
@@ -145,6 +151,9 @@ async function saveBooking(
     }
 
     const booking = await tx.booking.create(createBookingObj);
+    if (legalRecord) {
+      await persistLegalRecord(tx, booking.id, legalRecord);
+    }
 
     return { ...booking, userUuid: booking.user?.uuid ?? null };
   });

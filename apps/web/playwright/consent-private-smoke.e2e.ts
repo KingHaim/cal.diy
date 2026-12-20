@@ -27,6 +27,8 @@ test("the complete Booking app opens the synthetic signature modal without stori
     await selectFirstAvailableTimeSlotNextMonth(page);
     await page.locator('[name="name"]').fill("Synthetic Guest");
     await page.locator('[name="email"]').fill("consent-fixture@example.invalid");
+    await page.getByTestId("booking-terms-acknowledgement").check();
+    await page.getByTestId("privacy-acknowledgement").check();
     await page.getByTestId("confirm-book-button").click();
     const mailbox = process.env.CONSENT_SMOKE_MAILBOX;
     if (mailbox) {

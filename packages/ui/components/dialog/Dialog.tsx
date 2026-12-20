@@ -1,13 +1,11 @@
 "use client";
 
+import { useLocale } from "@calcom/lib/hooks/useLocale";
+import classNames from "@calcom/ui/classNames";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ForwardRefExoticComponent, ReactNode } from "react";
 import React from "react";
-
-import { useLocale } from "@calcom/lib/hooks/useLocale";
-import classNames from "@calcom/ui/classNames";
-
 import type { ButtonProps } from "../button";
 import { Button } from "../button";
 import type { IconName } from "../icon";
@@ -77,7 +75,18 @@ export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps
         <DialogPrimitive.Content
           {...props}
           onPointerDownOutside={(e) => {
+            const target = e.target;
+            if (target instanceof Element && target.closest(".booking-link-theme-toggle")) {
+              e.preventDefault();
+              return;
+            }
             if (preventCloseOnOutsideClick) {
+              e.preventDefault();
+            }
+          }}
+          onFocusOutside={(e) => {
+            const target = e.target;
+            if (target instanceof Element && target.closest(".booking-link-theme-toggle")) {
               e.preventDefault();
             }
           }}

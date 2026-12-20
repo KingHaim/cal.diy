@@ -40,6 +40,8 @@ export type CreateBookingMeta = {
   traceContext?: TraceContext;
   /** Internal test-only key, never populated from the client booking body. */
   fixtureBookingKey?: string;
+  /** Set by the booking route after it decides patient acceptance or administrator pending. */
+  legalRecord?: import("../legal/bookingAcknowledgement").LegalBookingRecord;
 } & PlatformParams;
 
 export type BookingHandlerInput = {

@@ -231,6 +231,44 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
 
   const internalNotes = await getInternalNotePresets(eventType.team?.id ?? eventType.parent?.teamId ?? null);
 
+  let legalAcknowledgements: {
+    documentType: string;
+    documentVersion: string;
+    language: string;
+    eventType: string;
+    actor: string;
+    occurredAt: string;
+  }[] = [];
+  if (isLoggedInUserHost) {
+    try {
+      const rows = await prisma.$queryRaw<
+        {
+          documentType: string;
+          documentVersion: string;
+          language: string;
+          eventType: string;
+          actor: string;
+          occurredAt: Date;
+        }[]
+      >`
+        SELECT "documentType", "documentVersion", "language", "eventType", "actor", "occurredAt"
+        FROM "LegalAcknowledgement"
+        WHERE "bookingId" = ${bookingInfo.id}
+        ORDER BY "id" ASC
+      `;
+      legalAcknowledgements = rows.map((row) => ({
+        documentType: row.documentType,
+        documentVersion: row.documentVersion,
+        language: row.language,
+        eventType: row.eventType,
+        actor: row.actor,
+        occurredAt: row.occurredAt.toISOString(),
+      }));
+    } catch {
+      legalAcknowledgements = [];
+    }
+  }
+
   // Filter out organizer information if hideOrganizerEmail is true
   const sanitizedPreviousBooking =
     eventType.hideOrganizerEmail &&
@@ -267,6 +305,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
       isLoggedInUserHost,
       canViewHiddenData,
       internalNotePresets: internalNotes,
+      legalAcknowledgements,
     },
   };
 }

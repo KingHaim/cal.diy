@@ -4,6 +4,7 @@ import { useBookerTime } from "@calcom/features/bookings/Booker/hooks/useBookerT
 import type { UseBookingFormReturnType } from "@calcom/features/bookings/Booker/hooks/useBookingForm";
 import { mapBookingToMutationInput, mapRecurringBookingToMutationInput } from "@calcom/features/bookings/lib";
 import type { BookingCreateBody } from "@calcom/features/bookings/lib/bookingCreateBodySchema";
+import { consumeBookingAcknowledgement } from "@calcom/features/bookings/lib/legal/bookingAcknowledgement";
 import type { BookerEvent } from "@calcom/features/bookings/types";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { showToast } from "@calcom/ui/components/toast";
@@ -112,14 +113,24 @@ export const useHandleBookEvent = ({
       };
 
       const tracking = getUtmTrackingParameters(searchParams);
+      const legalAcknowledgement = consumeBookingAcknowledgement();
 
       if (event.data?.recurringEvent?.freq != null && recurringEventCount && !rescheduleUid) {
         handleRecBooking(
-          mapRecurringBookingToMutationInput(bookingInput, recurringEventCount, tracking),
+          mapRecurringBookingToMutationInput(bookingInput, recurringEventCount, tracking).map((booking) =>
+            Object.assign(booking, { legalAcknowledgement })
+          ),
           callbacks
         );
       } else {
-        handleBooking({ ...mapBookingToMutationInput(bookingInput), locationUrl, tracking }, callbacks);
+        handleBooking(
+          Object.assign(mapBookingToMutationInput(bookingInput), {
+            locationUrl,
+            tracking,
+            legalAcknowledgement,
+          }),
+          callbacks
+        );
       }
       // Clears form values stored in store, so old values won't stick around.
       setFormValues({});

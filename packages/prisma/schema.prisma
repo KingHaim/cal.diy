@@ -912,6 +912,7 @@ model Booking {
   expenseLogs            CreditExpenseLog[]
   report                 BookingReport?
   wrongAssignmentReports WrongAssignmentReport[]
+  legalAcknowledgements  LegalAcknowledgement[]
 
   // @@partial_index([reassignById])
 
@@ -927,6 +928,41 @@ model Booking {
   @@index([userId, status, startTime])
   @@index([eventTypeId, status])
   @@index([userId, createdAt])
+}
+
+/// Acceptance or acknowledgement of a published legal document. No IP address or browser fingerprint.
+model LegalDocumentSnapshot {
+  id               Int                    @id @default(autoincrement())
+  documentType     String
+  documentVersion  String
+  language         String
+  contentHash      String
+  content          Json
+  effectiveAt      DateTime
+  createdAt        DateTime               @default(now())
+  acknowledgements LegalAcknowledgement[]
+
+  @@unique([documentType, documentVersion, language])
+}
+
+model LegalAcknowledgement {
+  id              Int                    @id @default(autoincrement())
+  bookingId       Int?
+  booking         Booking?               @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  documentType    String
+  documentVersion String
+  language        String
+  contentHash     String
+  eventType       String
+  occurredAt      DateTime               @default(now())
+  // PATIENT acceptance is never inferred for an administrator or a reschedule.
+  actor           String                 @default("PATIENT")
+  snapshotId      Int?
+  snapshot        LegalDocumentSnapshot? @relation(fields: [snapshotId], references: [id])
+
+  @@unique([bookingId, documentType])
+  @@index([bookingId])
+  @@index([documentType, documentVersion])
 }
 
 model Tracking {

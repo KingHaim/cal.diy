@@ -46,6 +46,7 @@ export const handleNewRecurringBooking = async function (
     platformBookingUrl: input.platformBookingUrl,
     platformBookingLocation: input.platformBookingLocation,
     areCalendarEventsEnabled: input.areCalendarEventsEnabled,
+    legalRecord: input.legalRecord,
   };
 
   if (isRoundRobin) {
