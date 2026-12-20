@@ -288,15 +288,21 @@ body:has(.legal-document) {
   position: static;
 }
 
-.booking-link-shell [data-testid="booker-container"] {
-  background: var(--bl-card) !important;
-  border-color: var(--bl-line) !important;
-  border-radius: 18px !important;
-  box-shadow: none !important;
+.booking-link-shell .main {
+  min-height: 100dvh;
+  justify-content: center;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding: 56px 24px 40px;
+  color: var(--bl-tx);
 }
 
-.booking-link-shell .main {
-  color: var(--bl-tx);
+.booking-link-shell [data-testid="booker-container"] {
+  background: var(--bl-card) !important;
+  border: 1px solid var(--bl-line) !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+  overflow: hidden;
 }
 
 .booking-link-shell h1,
@@ -306,19 +312,117 @@ body:has(.legal-document) {
   font-weight: 500;
 }
 
-.booking-link-shell button[data-testid="day"] {
+.booking-link-shell [data-testid="event-meta"] {
+  padding: 32px 28px !important;
+  text-align: center;
+}
+
+.booking-link-shell [data-testid="event-meta"] ul {
+  justify-content: center;
+}
+
+.booking-link-shell [data-testid="avatar"],
+.booking-link-shell [data-testid="avatar"] img {
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px !important;
+  min-height: 72px !important;
+  max-height: 72px !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--bl-line2) !important;
+  object-fit: cover;
+}
+
+.booking-link-shell [data-testid="event-meta"] > div > p {
+  margin-top: 16px !important;
+  color: var(--bl-tx) !important;
+  font-size: 22px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.04em;
+}
+
+.booking-link-shell [data-testid="event-title"] {
+  margin: 6px 0 20px !important;
+  color: var(--bl-tx2) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+.booking-link-shell [data-testid="event-meta"] .stack-y-4 {
+  align-items: center;
+  color: var(--bl-tx2);
+  font-weight: 400;
+}
+
+.booking-link-shell [data-testid="event-meta"] .stack-y-4 > div {
+  justify-content: center;
+  color: var(--bl-tx2) !important;
+  font-size: 13px;
+}
+
+.booking-link-shell [data-testid="event-meta"] .stack-y-4 svg,
+.booking-link-shell [data-testid="event-meta"] .stack-y-4 img {
+  display: none;
+}
+
+.booking-link-shell [data-testid="selected-month-label"] strong,
+.booking-link-shell [data-testid="selected-month-label"] span {
+  color: var(--bl-tx) !important;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.booking-link-shell [data-testid="decrementMonth"],
+.booking-link-shell [data-testid="incrementMonth"] {
   border-radius: 10px !important;
+  color: var(--bl-tx2) !important;
+}
+
+.booking-link-shell .grid-cols-7 {
+  color: var(--bl-tx3);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+}
+
+.booking-link-shell button[data-testid="day"] {
+  border: 1px solid var(--bl-line2) !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: var(--bl-tx) !important;
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.booking-link-shell button[data-testid="day"]:hover:not(:disabled) {
+  background: var(--bl-s3) !important;
+  border-color: var(--bl-hover-line) !important;
+}
+
+.booking-link-shell button[data-testid="day"].bg-brand-default {
+  background: var(--bl-tx) !important;
+  border-color: var(--bl-tx) !important;
+  color: var(--bl-bg) !important;
 }
 
 .booking-link-shell button[data-testid="day"][data-disabled="true"],
 .booking-link-shell button[data-testid="day"]:disabled {
+  border-color: transparent !important;
   background: transparent !important;
   color: var(--bl-tx3) !important;
 }
 
 .booking-link-shell button[data-testid="day"][data-disabled="true"]:not(:disabled) {
   cursor: pointer;
+}
+
+.booking-link-shell button[data-testid="day"] .bg-brand-default,
+.booking-link-shell button[data-testid="day"] .bg-brand-accent {
+  background: currentColor !important;
 }
 
 .booking-link-shell [data-testid="no-slots-available"] {
@@ -349,29 +453,118 @@ body:has(.legal-document) {
   color: var(--bl-tx);
 }
 
-.booking-link-shell [data-testid="time"] {
-  border-radius: 10px !important;
-  border-color: var(--bl-line2) !important;
+.booking-link-shell [data-testid="booker-container"] header,
+.booking-link-shell [data-testid="booker-container"] header::before {
   background: transparent !important;
+}
+
+.booking-link-shell [data-testid="time"] {
+  min-height: 48px !important;
+  margin-bottom: 8px !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--bl-line2) !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--bl-tx) !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
 }
 
 .booking-link-shell [data-testid="time"]:hover {
   background: var(--bl-s3) !important;
+  border-color: var(--bl-hover-line) !important;
+}
+
+.booking-link-shell [data-testid="booker-container"] label {
+  color: var(--bl-tx2) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
 }
 
 .booking-link-shell input,
 .booking-link-shell textarea,
 .booking-link-shell select {
-  background: var(--bl-s2) !important;
-  border-color: var(--bl-line2) !important;
+  min-height: 44px;
+  padding: 12px 14px !important;
+  border: 1px solid var(--bl-line2) !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--bl-tx) !important;
-  border-radius: 10px !important;
+  font-size: 15px !important;
+}
+
+.booking-link-shell textarea {
+  min-height: 96px;
+}
+
+.booking-link-shell input[name="optionField"],
+body:has(.booking-link-shell) [role="dialog"] input[name="optionField"] {
+  padding-left: 40px !important;
+}
+
+.booking-link-shell .react-tel-input,
+.booking-link-shell .react-tel-input.\!bg-default {
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid var(--bl-line2) !important;
+  border-radius: 12px !important;
+  background-color: var(--bl-card) !important;
+}
+
+.booking-link-shell .react-tel-input .form-control,
+.booking-link-shell .react-tel-input .form-control.\!bg-default {
+  width: 100% !important;
+  min-height: 42px !important;
+  height: 42px !important;
+  padding: 12px 14px 12px 48px !important;
+  border: 0 !important;
+  background-color: var(--bl-card) !important;
+  box-shadow: none !important;
+}
+
+.booking-link-shell .react-tel-input .flag-dropdown,
+.booking-link-shell .react-tel-input .selected-flag,
+.booking-link-shell .react-tel-input .flag-dropdown.open,
+.booking-link-shell .react-tel-input .selected-flag:hover,
+.booking-link-shell .react-tel-input .selected-flag:focus {
+  background-color: var(--bl-card) !important;
+  border: 0 !important;
 }
 
 .booking-link-shell input[type="checkbox"] {
+  min-height: 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0 !important;
   accent-color: var(--bl-tx);
   background: transparent !important;
+}
+
+.booking-link-shell [data-testid="back"] {
+  min-height: 44px;
+  padding: 12px 16px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--bl-tx3) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.booking-link-shell [data-testid="back"]:hover {
+  color: var(--bl-tx) !important;
+}
+
+.booking-link-shell [data-testid="confirm-book-button"],
+.booking-link-shell [data-testid="confirm-reschedule-button"] {
+  min-height: 44px;
+  padding: 12px 18px !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
 }
 
 .booking-link-shell a {
@@ -401,6 +594,31 @@ body:has(.legal-document) {
   background: var(--bl-card) !important;
   border-color: var(--bl-line) !important;
   border-radius: 18px !important;
+}
+
+.booking-link-shell [data-testid="dialog-creation"] {
+  background: var(--bl-card);
+}
+
+.booking-link-shell [data-testid="dialog-creation"] h1 {
+  color: var(--bl-tx);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+.booking-link-shell [data-testid="dialog-creation"] .bg-gray-100,
+.booking-link-shell [data-testid="dialog-creation"] .dark\:bg-darkgray-200 {
+  padding: 8px 12px;
+  border: 1px solid var(--bl-line2);
+  border-radius: 12px;
+  background: transparent !important;
+  color: var(--bl-tx2) !important;
+}
+
+.booking-link-shell [data-testid="dialog-creation"] div:has(> svg use[href="#clock"]) {
+  display: none;
 }
 
 .booking-link-shell .text-blue-600,
@@ -438,5 +656,133 @@ body:has(.legal-document) {
   .booking-link-shell .booking-link-theme-toggle {
     top: 12px;
     right: 12px;
+  }
+
+  .booking-link-shell .main {
+    padding: 76px 12px 24px;
+  }
+
+  .booking-link-shell [data-testid="event-meta"] {
+    padding: 28px 20px !important;
+  }
+
+  .booking-link-shell [data-testid="booker-container"] {
+    width: 100%;
+  }
+}
+
+body:has(.booking-link-shell) [role="dialog"] {
+  background: var(--bl-card) !important;
+  border: 1px solid var(--bl-line) !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+  color: var(--bl-tx);
+  font-family: var(--bl-sans);
+}
+
+body:has(.booking-link-shell) [role="dialog"] h1 {
+  color: var(--bl-tx);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+body:has(.booking-link-shell) [role="dialog"] .bg-gray-100,
+body:has(.booking-link-shell) [role="dialog"] .dark\:bg-darkgray-200 {
+  padding: 8px 12px;
+  border: 1px solid var(--bl-line2);
+  border-radius: 12px;
+  background: transparent !important;
+  color: var(--bl-tx2) !important;
+}
+
+body:has(.booking-link-shell) [role="dialog"] div:has(> svg use[href="#clock"]) {
+  display: none;
+}
+
+body:has(.booking-link-shell) [role="dialog"] label {
+  color: var(--bl-tx2) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+body:has(.booking-link-shell) [role="dialog"] input,
+body:has(.booking-link-shell) [role="dialog"] textarea,
+body:has(.booking-link-shell) [role="dialog"] select {
+  min-height: 44px;
+  padding: 12px 14px !important;
+  border: 1px solid var(--bl-line2) !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--bl-tx) !important;
+  font-size: 15px !important;
+}
+
+body:has(.booking-link-shell) [role="dialog"] textarea {
+  min-height: 96px;
+}
+
+body:has(.booking-link-shell) [role="dialog"] input[type="checkbox"] {
+  min-height: 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0 !important;
+  accent-color: var(--bl-tx);
+}
+
+body:has(.booking-link-shell) [role="dialog"] .react-tel-input {
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid var(--bl-line2) !important;
+  border-radius: 12px !important;
+}
+
+body:has(.booking-link-shell) [role="dialog"] .react-tel-input .form-control {
+  width: 100% !important;
+  min-height: 42px !important;
+  height: 42px !important;
+  padding: 12px 14px 12px 48px !important;
+  border: 0 !important;
+}
+
+body:has(.booking-link-shell) [role="dialog"] [data-testid="back"] {
+  min-height: 44px;
+  padding: 12px 16px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--bl-tx3) !important;
+  font-size: 13px !important;
+}
+
+body:has(.booking-link-shell) [role="dialog"] [data-testid="confirm-book-button"],
+body:has(.booking-link-shell) [role="dialog"] [data-testid="confirm-reschedule-button"] {
+  min-height: 44px;
+  padding: 12px 18px !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+}
+
+body:has(.booking-link-shell) [role="dialog"] .modalsticky {
+  background: var(--bl-card) !important;
+  border-color: var(--bl-line) !important;
+}
+
+@layer utilities {
+  .booking-link-shell .react-tel-input,
+  .booking-link-shell .react-tel-input .form-control,
+  .booking-link-shell .react-tel-input .flag-dropdown,
+  .booking-link-shell .react-tel-input .selected-flag,
+  .booking-link-shell .react-tel-input .country-list,
+  body:has(.booking-link-shell) [role="dialog"] .react-tel-input,
+  body:has(.booking-link-shell) [role="dialog"] .react-tel-input .form-control,
+  body:has(.booking-link-shell) [role="dialog"] .react-tel-input .flag-dropdown,
+  body:has(.booking-link-shell) [role="dialog"] .react-tel-input .selected-flag,
+  body:has(.booking-link-shell) [role="dialog"] .react-tel-input .country-list {
+    background-color: var(--bl-card) !important;
   }
 }

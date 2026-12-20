@@ -3,9 +3,9 @@ import { useIsEmbed } from "@calcom/embed-core/embed-iframe";
 import { useBookerStore } from "@calcom/features/bookings/Booker/store";
 import type { BookerEvent } from "@calcom/features/bookings/types";
 import { WEBAPP_URL } from "@calcom/lib/constants";
-import { getUserAvatarUrl } from "@calcom/lib/getAvatarUrl";
 import { SchedulingType } from "@calcom/prisma/enums";
 import { AvatarGroup } from "@calcom/ui/components/avatar";
+import { BOOKING_LINK_PORTRAIT } from "../../lib/bookingLinkLanguage";
 
 export interface EventMembersProps {
   /**
@@ -72,7 +72,7 @@ export const EventMembers = ({
   return (
     <>
       <AvatarGroup
-        size="sm"
+        size="lg"
         className="border-muted"
         items={[
           ...orgOrTeamAvatarItem,
@@ -80,7 +80,7 @@ export const EventMembers = ({
             href: isPlatform || isPrivateLink || entity.hideProfileLink ? null : "/",
             alt: user.name || "",
             title: user.name || "",
-            image: getUserAvatarUrl(user),
+            image: BOOKING_LINK_PORTRAIT,
           })),
         ]}
       />

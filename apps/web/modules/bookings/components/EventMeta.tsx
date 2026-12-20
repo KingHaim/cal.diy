@@ -5,7 +5,7 @@ import { useBookerTime } from "@calcom/features/bookings/Booker/hooks/useBookerT
 import type { Timezone } from "@calcom/features/bookings/Booker/types";
 import { FromToTime } from "@calcom/features/bookings/Booker/utils/dates";
 import { useTimePreferences } from "@calcom/features/bookings/lib";
-import type { BookerEvent } from "@calcom/features/bookings/types";
+import { type BookerEvent, EventDetailBlocks } from "@calcom/features/bookings/types";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { markdownToSafeHTMLClient } from "@calcom/lib/markdownToSafeHTMLClient";
 import { CURRENT_TIMEZONE } from "@calcom/lib/timezoneConstants";
@@ -232,7 +232,19 @@ export const EventMeta = ({
                 />
               </EventMetaBlock>
             )}
-            <EventDetails event={event} />
+            <EventDetails
+              event={event}
+              blocks={
+                clinicEvent
+                  ? [
+                      EventDetailBlocks.REQUIRES_CONFIRMATION,
+                      EventDetailBlocks.OCCURENCES,
+                      EventDetailBlocks.LOCATION,
+                      EventDetailBlocks.PRICE,
+                    ]
+                  : undefined
+              }
+            />
             <EventMetaBlock
               className={
                 clinicEvent

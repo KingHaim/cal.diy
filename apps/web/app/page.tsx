@@ -5,6 +5,7 @@ import {
   BookingLinkThemeSync,
   BookingLinkThemeToggle,
 } from "@calcom/web/modules/bookings/components/BookingLinkThemeToggle";
+import { BOOKING_LINK_PORTRAIT } from "@calcom/web/modules/bookings/lib/bookingLinkLanguage";
 import { useState } from "react";
 
 import "../styles/booking-link-theme.css";
@@ -77,7 +78,7 @@ export default function RootLanding() {
       <BookingLinkThemeSync />
       <BookingLinkThemeToggle lang={lang} />
       <div className="booking-link-card">
-        <img className="booking-link-avatar" src="/haim-physio-portrait.jpg" alt="Haim Ganancia" />
+        <img className="booking-link-avatar" src={BOOKING_LINK_PORTRAIT} alt="Haim Ganancia" />
         <h1 className="booking-link-name">Haim Ganancia</h1>
 
         {!lang ? (

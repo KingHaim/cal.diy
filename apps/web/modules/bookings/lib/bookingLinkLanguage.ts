@@ -6,6 +6,7 @@ const ENGLISH_SLUGS = new Set(["physiotherapy-session", "120-minutes-session", "
 
 export const BOOKING_LINK_TIMEZONE = "Europe/Madrid";
 export const BOOKING_LINK_WAITLIST_URL = "https://waitlist.haimphysio.com";
+export const BOOKING_LINK_PORTRAIT = "/haim-physio-portrait.jpg";
 
 const DURATION_HOURS_BY_SLUG: Record<string, 1 | 2 | 3> = {
   "physiotherapy-session": 1,
