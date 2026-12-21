@@ -4,7 +4,7 @@ import type { Prisma } from "@calcom/prisma/client";
 import type { LegalBookingRecord } from "./bookingAcknowledgement";
 import { legalDocuments } from "./documents";
 
-const EFFECTIVE_AT = new Date("2026-12-17T00:00:00.000Z");
+const EFFECTIVE_AT = new Date("2026-12-20T00:00:00.000Z");
 
 type LegalWriter = Pick<Prisma.TransactionClient, "$executeRaw" | "$queryRaw">;
 

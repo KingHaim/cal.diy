@@ -1,4 +1,4 @@
-export const LEGAL_DOCUMENT_VERSION = "2026-12-17";
+export const LEGAL_DOCUMENT_VERSION = "2026-12-20";
 
 export const LEGAL_LANGUAGES = ["en", "es", "fr"] as const;
 

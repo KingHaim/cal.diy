@@ -12,6 +12,7 @@
   "booking_privacy_notice": "Sus datos personales serán tratados por Haim Ganancia para gestionar su cita y prestar los servicios de fisioterapia. Puede ejercer sus derechos de protección de datos en cualquier momento. Más información en la <0>Política de privacidad</0>.",
   "legal_acknowledgement_required": "Acepte las Condiciones de reserva y confirme que ha leído la Política de privacidad antes de confirmar.",
   "legal_document_changed": "Las condiciones de reserva o la política de privacidad han cambiado mientras reservaba. Ábralas de nuevo y confirme.",
+  "legal_document_version_conflict": "No se han podido registrar las condiciones de reserva o la política de privacidad. Recargue la página e inténtelo de nuevo.",
   "legal_storage_not_ready": "Las reservas están en pausa hasta que se aplique la actualización de la base de datos de los registros legales.",
   "admin_booking_legal_notice": "Está reservando esta visita como fisioterapeuta. Esto no hace constar que el paciente haya aceptado las condiciones de reserva ni que haya leído la política de privacidad.",
   "legal_status_heading": "Registros legales",

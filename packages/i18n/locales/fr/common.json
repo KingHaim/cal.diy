@@ -12,6 +12,7 @@
   "booking_privacy_notice": "Vos données personnelles sont traitées par Haim Ganancia afin de gérer votre rendez-vous et de fournir les soins de physiothérapie. Vous pouvez exercer vos droits à tout moment. Pour en savoir plus, consultez la <0>Politique de confidentialité</0>.",
   "legal_acknowledgement_required": "Acceptez les Conditions de réservation et confirmez avoir lu la Politique de confidentialité avant de confirmer.",
   "legal_document_changed": "Les conditions de réservation ou la politique de confidentialité ont changé pendant votre réservation. Ouvrez-les à nouveau, puis confirmez.",
+  "legal_document_version_conflict": "Les conditions de réservation ou la politique de confidentialité n'ont pas pu être enregistrées. Rechargez la page et réessayez.",
   "legal_storage_not_ready": "Les réservations sont suspendues jusqu'à l'application de la mise à jour de la base des mentions légales.",
   "admin_booking_legal_notice": "Vous réservez cette visite en tant que praticien. Cela n'enregistre pas l'acceptation des conditions ni la lecture de la politique de confidentialité par le patient.",
   "legal_status_heading": "Mentions enregistrées",
